@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Jogo do Gugu",
+  "short_name": "Jogo do Gugu",
+  "description": "600 cartas de Mímica, Desenho e Dicas para jogar em família com o seu tabuleiro. Edição de fãs.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#202d58",
+  "theme_color": "#202d58",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
