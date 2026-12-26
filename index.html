@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103f38">
+<title>Jogo do Gugu • Cartas</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="mesa.css">
+<script defer src="cartas.js"></script>
+<script defer src="mesa.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<path id="gu" d="M67 15A33 33 0 1 0 77 40H47M106 8V42C106 83 170 83 170 42V8"/>
+<g id="gugu" fill="none" stroke-linecap="round" stroke-linejoin="round"><use href="#gu"/><use href="#gu" x="190"/></g>
+<linearGradient id="ouro" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff6bf"/><stop offset=".46" stop-color="#ffde80"/><stop offset="1" stop-color="#ffac45"/></linearGradient>
+<path id="brilho" d="M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14"/>
+<g id="raios" stroke-linecap="round" stroke="#fac56b" stroke-width="4"><path d="M-6 1l-21 -14M-12 18l-32 -2M-4 36l-21 10"/><g fill="#ffe3a4" stroke="none"><use href="#brilho" x="-4" y="-32"/><use href="#brilho" transform="translate(-50 45) scale(.57)"/></g></g>
+<symbol id="pilha" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="asterisco" viewBox="-14 -14 28 28"><circle r="3"/><path id="petala" d="M0 -4 Q-5 -13 0 -13T0 -4"/><use href="#petala" transform="rotate(60)"/><use href="#petala" transform="rotate(120)"/><use href="#petala" transform="rotate(180)"/><use href="#petala" transform="rotate(240)"/><use href="#petala" transform="rotate(300)"/></symbol>
+<symbol id="canto" viewBox="0 0 100 100"><path fill="none" stroke="currentColor" d="M100 5H33Q33 33 5 33V100M76 10H38Q38 38 10 38V76"/><use href="#brilho" transform="translate(13 13) rotate(45) scale(.8)"/><circle cx="27" cy="5" r="1.8"/><circle cx="5" cy="27" r="1.8"/></symbol>
+</defs></svg>
+<div class="moldura" aria-hidden="true"><svg><use href="#canto"/></svg><svg><use href="#canto"/></svg><svg><use href="#canto"/></svg><svg><use href="#canto"/></svg></div>
+<main>
+<section id="mesa" aria-label="Baralhos">
+<h1 aria-label="Jogo do Gugu"><svg viewBox="-85 -57 528 166" aria-hidden="true">
+<use href="#raios" transform="translate(-20 28) rotate(-5)"/><use href="#raios" transform="translate(378 28) scale(-1 1) rotate(-5)"/>
+<g class="marca"><text x="178" y="-14" text-anchor="middle" font-family="Bevan,serif" font-size="38" letter-spacing="2" fill="#fff0c1">JOGO DO</text>
+<g stroke="#152e29"><use href="#gugu" stroke-width="35" y="10"/></g>
+<use href="#gugu" stroke="#9b3628" stroke-width="31" y="8"/>
+<use href="#gugu" stroke="#da5835" stroke-width="30" y="4"/>
+<use href="#gugu" stroke="#fff1be" stroke-width="29"/>
+<use href="#gugu" stroke="#a94825" stroke-width="23"/>
+<use href="#gugu" stroke="url(#ouro)" stroke-width="19"/>
+</g></svg></h1>
+<h2><span>Escolha um baralho</span></h2>
+<div id="pilhas"></div>
+<div class="controles">
+<button id="ultima"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>Última carta</button>
+<button id="misturar"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Reembaralhar</button>
+</div>
+</section>
+<section id="leitura" hidden aria-label="Carta aberta">
+<div id="rotulo"></div>
+<div id="espaco"><article id="carta" tabindex="-1"></article></div>
+<div id="trilho"><span>Deslize para guardar</span>
+<button id="puxador" aria-label="Guardar carta com confirmação"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
+</section>
+</main>
+<dialog aria-labelledby="pergunta"><form method="dialog"><h3 id="pergunta"></h3><p id="detalhe"></p><div><button value="cancel" autofocus>Cancelar</button><button value="ok" id="sim"></button></div></form></dialog>
+<div id="aviso" role="status"></div>
+</body></html>

@@ -1,0 +1,221 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const nomes = {mimica:'Mímica', desenho:'Desenho', dicas:'Dicas'};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const key = 'jogodogugu:mesa:1';
+const mesa = $('#mesa'), leitura = $('#leitura'), carta = $('#carta');
+const trilho = $('#trilho'), puxador = $('#puxador'), dialog = $('dialog');
+let estado, ocupado = false, origem, acao, timer, toque, bloqueiaClick = false;
+function aviso(txt) {
+  clearTimeout(timer);
+  $('#aviso').textContent = txt;
+  timer = setTimeout(() => $('#aviso').textContent = '', 2700);
+}
+function guardar() {
+  try { localStorage.setItem(key,JSON.stringify(estado)); }
+  catch { aviso('O progresso só ficará salvo nesta aba.'); }
+}
+function embaralhar(deck) {
+  const fila = deck.map((_,i)=>i);
+  for (let i=fila.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [fila[i],fila[j]] = [fila[j],fila[i]];
+  }
+  return fila;
+}
+function novoJogo() {
+  return {filas:Object.fromEntries(Object.keys(nomes).map(k=>[k,embaralhar(baralhos[k])])),ultima:null,aberta:false};
+}
+function recuperar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(key));
+    if (s && Object.keys(nomes).every(k=>Array.isArray(s.filas[k]) &&
+      s.filas[k].every(i=>baralhos[k][i]) && new Set(s.filas[k]).size===s.filas[k].length) &&
+      (!s.ultima || baralhos[s.ultima.k][s.ultima.i]) && (!s.aberta || s.ultima)) return s;
+  } catch {}
+  return novoJogo();
+}
+// Selo serrilhado, com dentes acompanhando os quatro cantos.
+function selo() {
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d','M65 218H285a26 26 0 0 1 26 26v104a26 26 0 0 1 -26 26H65a26 26 0 0 1 -26 -26V244a26 26 0 0 1 26 -26Z');
+  const len=p.getTotalLength();
+  let path='';
+  for(let i=0;i<148;i++) {
+    const t=i*len/148, {x,y}=p.getPointAtLength(t), b=p.getPointAtLength(t+.25);
+    const h=i%2?9:1;
+    path+=(i?'L':'M')+(x+(b.y-y)*4*h).toFixed(1)+' '+(y-(b.x-x)*4*h).toFixed(1);
+  }
+  return path+'Z';
+}
+const serrilha=selo();
+function verso(k,id) {
+  const texto = nomes[k].toUpperCase();
+  return `<span aria-hidden="true" class="back"><svg viewBox="0 0 350 500">
+  <defs><linearGradient id="tinta${id}" x2="0" y2="1"><stop stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".13"/></linearGradient></defs>
+  <text x="175" y="66" text-anchor="middle" font-family="Bevan,serif" font-size="31" letter-spacing=".6">JOGO DO</text>
+  <g transform="translate(52 80) scale(.665)">
+    <use href="#gugu" stroke="currentColor" stroke-width="28"/>
+    <use href="#gugu" stroke="var(--paper)" stroke-width="21"/>
+    <use href="#gugu" stroke="url(#tinta${id})" stroke-width="15"/>
+  </g>
+  <path d="${serrilha}"/>
+  <rect x="40" y="219" width="270" height="154" rx="25" fill="#fae6b6"/>
+  <text x="175" y="315" text-anchor="middle" font-family="Bevan,serif" font-size="53" textLength="${{desenho:249,dicas:157,mimica:211}[k]}" lengthAdjust="spacingAndGlyphs">${texto}</text>
+  <g transform="translate(175 452)" opacity=".9"><use href="#brilho" transform="scale(.73)"/><path d="M-39 0l30 -1v2ZM39 0L9 -1v2Z"/></g>
+  </svg></span>`;
+}
+for(const k in nomes) {
+  const b=document.createElement('button');
+  b.className='deck '+k;
+  b.dataset.k=k;
+  b.innerHTML='<span class="stack">'+verso(k,k)+'</span><span class="quant"><svg aria-hidden="true"><use href="#pilha"/></svg><span></span></span>';
+  b.onclick=()=>abrir(k,b);
+  $('#pilhas').append(b);
+}
+function contagem(){
+  document.querySelectorAll('.deck').forEach(b=>{
+    const k=b.dataset.k, n=estado.filas[k].length;
+    const texto=n===0?'Esgotado':n+(n===1?' carta':' cartas');
+    b.querySelector('.quant span').textContent=texto;
+    b.setAttribute('aria-label',nomes[k]+', '+texto);
+    b.disabled=!n;
+  });
+  $('#ultima').disabled=!estado.ultima;
+}
+function ajustar() {
+  if(leitura.hidden)return;
+  const area=$('.miolo'), lista=$('ol'), limite=carta.clientHeight*.89;
+  lista.style.fontSize='';lista.style.lineHeight='';
+  let tamanho=parseFloat(getComputedStyle(lista).fontSize);
+  for(let i=0;area.offsetHeight>limite && i<24;i++){
+    tamanho-=.3;
+    lista.style.fontSize=tamanho+'px';
+  }
+}
+function mostrar(revendo=false) {
+  const {k,i}=estado.ultima, c=baralhos[k][i];
+  mesa.hidden=true;
+  leitura.hidden=false;
+  $('#rotulo').textContent=(revendo?'Última carta · ':'')+nomes[k];
+  carta.className=k;
+  carta.innerHTML=verso(k,'ativa')+'<div class="front"><div class="miolo"></div><div class="numero">'+c.numero+'</div></div>';
+  const miolo=$('.miolo');
+  if (k!=='desenho') {
+    miolo.innerHTML='<h3>'+c.tipo.toUpperCase()+'</h3>';
+    if (c.resposta) { miolo.insertAdjacentHTML('beforeend','<h4></h4>'); $("h4").textContent=c.resposta; }
+  }
+  const ol=document.createElement('ol');
+  for(const [j,txt] of c.itens.entries()) {
+    const item=document.createElement('li');
+    item.innerHTML='<b aria-hidden="true">'+(j+1)+'</b><span></span>';
+    item.querySelector('span').textContent=k==='dicas'?txt:txt.toLocaleUpperCase('pt-BR');
+    if (c.asteriscos?.includes(j+1)) item.insertAdjacentHTML('beforeend','<svg aria-label="asterisco" role="img"><use href="#asterisco"/></svg>');
+    ol.append(item);
+  }
+  miolo.append(ol);
+  ajustar();
+  carta.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function celebrar(rect) {
+  if(reduce.matches)return;
+  for(let j=0;j<10;j++) {
+    const lado=j%2?1:-1, x=(lado>0?rect.right:rect.left)-12, y=rect.top+rect.height*(j*.08+.1);
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    s.setAttribute('viewBox','-11 -15 22 30');
+    s.innerHTML='<use href="#brilho"/>';
+    s.classList.add('faisca');
+    s.style.fill=['#ffce6c','#fff5c5','#ff9d80'][j%3];
+    document.body.append(s);
+    const at=(d,t,z)=>'translate('+(x+d*lado)+'px,'+(y+t)+'px) scale('+z+')';
+    s.animate([{transform:at(-7,0,0)},{transform:at(12,-14,1),offset:.38},{transform:at(24+j*3,-34+j*3,0)}],{duration:490,delay:15*j,easing:'ease-out'}).finished.then(()=>s.remove());
+  }
+}
+async function abrir(k,b) {
+  if(ocupado||estado.aberta)return;
+  origem=b;
+  const a=b.querySelector('.back')?.getBoundingClientRect()||b.getBoundingClientRect();
+  if(k) {
+    if(!estado.filas[k].length)return;
+    estado.ultima={k,i:estado.filas[k].pop()};
+  }
+  if(!estado.ultima)return;
+  ocupado=true;
+  estado.aberta=k?'nova':'rever';guardar();
+  mostrar(!k);
+  const r=carta.getBoundingClientRect();
+  if(!reduce.matches) {
+    const x=a.left+a.width/2-r.left-r.width/2,y=a.top+a.height/2-r.top-r.height/2;
+    const ang=getComputedStyle(carta).getPropertyValue('--rot');
+    await carta.animate([
+      {transform:`translate(${x}px,${y}px) scale(${Math.min(1,a.width/r.width)}) rotate(${ang}) rotateY(-180deg)`},
+      {transform:'translateY(-7px) scale(1.03) rotate(-2deg) rotateY(-85deg)',offset:.48},
+      {transform:'scale(1.015) rotate(1deg) rotateY(6deg)',offset:.82},
+      {transform:'none'}
+    ],{duration:490,easing:'cubic-bezier(.2,.7,.3,1)'}).finished;
+    celebrar(r);
+  }
+  ocupado=false;
+}
+async function fechar() {
+  if(ocupado||!estado.aberta)return;
+  ocupado=true;
+  if(!reduce.matches)await carta.animate([{transform:'none'},{transform:'translateY(-12px) rotate(3deg)'},{transform:'translate(30%,45%) scale(.5) rotate(15deg) rotateY(150deg)',opacity:0}],{duration:310,easing:'ease-in'}).finished;
+  estado.aberta=false;guardar();
+  leitura.hidden=true;mesa.hidden=false;
+  carta.replaceChildren();contagem();posicao(0);
+  (origem?.disabled||!origem?$('#ultima'):origem).focus({preventScroll:true});
+  ocupado=false;
+}
+function confirmar(titulo,detalhe,ok,fn) {
+  if(ocupado||dialog.open)return;
+  $('#pergunta').textContent=titulo;
+  $('#detalhe').textContent=detalhe;
+  $('#sim').textContent=ok;
+  acao=fn;dialog.returnValue='';dialog.showModal();
+}
+dialog.onclose=()=>{if(dialog.returnValue==='ok')acao()};
+$('#misturar').onclick=()=>confirmar('Reembaralhar tudo?','As 600 cartas voltam aos baralhos. Isso apaga o progresso e a última carta deste aparelho.','Reembaralhar',()=>{
+  estado=novoJogo();guardar();contagem();aviso('Baralhos embaralhados!');
+  if(!reduce.matches)document.querySelectorAll('.deck').forEach((d,i)=>d.animate([{transform:'none'},{transform:'translateY(-14px) rotate(-5deg)'},{transform:'none'}],{duration:380,delay:i*80}));
+});
+$('#ultima').onclick=e=>abrir(null,e.currentTarget);
+const pedirFechamento=()=>confirmar('Guardar a carta?','Você ainda poderá consultá-la em “Última carta” até puxar a próxima.','Guardar',fechar);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!dialog.open&&estado.aberta){e.preventDefault();pedirFechamento()}
+});
+const alcance=()=>trilho.clientWidth-puxador.offsetWidth-10;
+function posicao(p,animar=false){
+  puxador.style.transition=animar&&!reduce.matches?'transform .23s ease-out':'none';
+  puxador.style.transform='translateX('+alcance()*p+'px)';
+  trilho.querySelector('span').style.opacity=Math.max(0,1-p*3);
+}
+puxador.onpointerdown=e=>{
+  if(ocupado||!e.isPrimary||e.button!==0)return;
+  bloqueiaClick=false;
+  toque={id:e.pointerId,x:e.clientX,p:0};
+  puxador.setPointerCapture(e.pointerId);
+};
+puxador.onpointermove=e=>{
+  if(toque?.id!==e.pointerId)return;
+  toque.p=Math.max(0,Math.min(1,(e.clientX-toque.x)/alcance()));
+  if(Math.abs(e.clientX-toque.x)>7)bloqueiaClick=true;
+  posicao(toque.p);
+};
+function cancelar() {if(toque){toque=null;bloqueiaClick=true;posicao(0,true)}}
+puxador.onpointercancel=puxador.onlostpointercapture=cancelar;
+puxador.onpointerup=e=>{
+  if(toque?.id!==e.pointerId)return;
+  const p=toque.p;
+  toque=null;
+  if(p>=.91){bloqueiaClick=true;posicao(1);fechar()}
+  else posicao(0,true);
+};
+puxador.onclick=e=>{if(!bloqueiaClick||e.detail===0)pedirFechamento()};
+window.addEventListener('resize',()=>{cancelar();ajustar()});
+document.fonts.ready.then(ajustar);
+estado=recuperar();
+contagem();
+if(estado.aberta)mostrar(estado.aberta==='rever');
+if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Sem cache offline nesta sessão.'));
