@@ -1,4 +1,4 @@
-const cacheName='jogodogugu-6';
+const cacheName='jogodogugu-7';
 const arquivos=[
   './','./index.html','./cartas.js','./mesa.js','./mesa.css',
   './grao.svg','./fibras.svg','./bevan.woff','./regular.woff','./bold.woff',
@@ -10,8 +10,28 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const id of await caches.keys()) if(id.startsWith('jogodogugu-')&&id!==cacheName) await caches.delete(id);
   await self.clients.claim();
 })()));
-self.addEventListener('fetch',e=>{
-  const u=new URL(e.request.url); u.search=''; u.hash='';
-  if(e.request.method==='GET'&&arquivos.some(f=>new URL(f,self.registration.scope).href===u.href))
-    e.respondWith(caches.open(cacheName).then(async c=>await c.match(u.href)||fetch(e.request)));
+const urlCartas = new URL('./cartas.js',self.registration.scope).href;
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  u.search=''; u.hash='';
+  if(e.request.method!=='GET'||!arquivos.some(f=>new URL(f,self.registration.scope).href===u.href))return;
+  e.respondWith((async()=>{
+    const cache = await caches.open(cacheName);
+    if(u.href!==urlCartas)return (await cache.match(u.href)) || fetch(e.request);
+
+    // Mesmo sem trocar o service worker, buscar a edição publicada ao abrir
+    // o jogo ou a impressão. Conservar a última versão válida para uso offline.
+    try {
+      const resposta = await fetch(e.request,{cache:'no-cache',signal:AbortSignal.timeout(6000)});
+      if(resposta.ok && /javascript/i.test(resposta.headers.get('content-type')||'')){
+        await cache.put(urlCartas,resposta.clone()).catch(()=>{});
+        return resposta;
+      }
+      return (await cache.match(urlCartas)) || resposta;
+    } catch(erro) {
+      const local = await cache.match(urlCartas);
+      if(local)return local;
+      throw erro;
+    }
+  })());
 });

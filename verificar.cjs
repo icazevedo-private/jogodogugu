@@ -37,17 +37,12 @@ assert.equal(entries.size,2600);
 assert.deepEqual(Object.fromEntries(totals),{Filmes:100,'Músicas':100,Desenho:200,Pessoa:70,Lugar:65,Coisa:65});
 console.log('600 cartas, 2.600 respostas únicas. Desenho com 100 cartas de um asterisco e 100 de dois, 50 marcações em cada linha.');
 
-
-// A impressão funciona sozinha, inclusive quando o HTML é salvo localmente.
-const arquivo = __dirname + '/cartas-b62c743b1c2e.html';
-const fonte = fs.readFileSync(__dirname + '/cartas.js', 'utf8').trim();
-const html = fs.readFileSync(arquivo, 'utf8');
-const blocos = [...html.matchAll(/<script>\s*(const baralhos\s*=[\s\S]*?)\s*<\/script>/g)];
-assert.equal(blocos.length, 1, 'Confira o bloco de cartas da impressão.');
-assert(!/<\/script/i.test(fonte), 'Remova a tag de fechamento dos dados.');
-if (blocos[0][1] !== fonte) {
-  assert(process.argv.includes('--sincronizar'), 'Impressão desatualizada. Rode node verificar.cjs --sincronizar');
-  const atualizado = html.replace(blocos[0][0], () => '<script>\n'+fonte+'\n\n</script>');
-  fs.writeFileSync(arquivo, atualizado);
-  console.log('Dados das cartas atualizados na impressão.');
+// Um único baralho publicado. Só as cópias offline baixadas pelo usuário embutem dados.
+for (const arquivo of ['index.html','cartas-b62c743b1c2e.html']) {
+  const html = fs.readFileSync(__dirname + '/' + arquivo, 'utf8');
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["'](?:\.\/)?cartas\.js["'][^>]*>/gi)];
+  assert.equal(scripts.length, 1, arquivo + ' deve ler cartas.js uma única vez');
+  assert(!/^\s*(?:const|let|var)\s+baralhos\s*=/m.test(html), arquivo + ' contém uma cópia do baralho');
 }
+assert(fs.existsSync(__dirname + '/pdf-vendor.js'), 'Falta o gerador de PDF');
+console.log('O jogo e a impressão usam o mesmo cartas.js.');

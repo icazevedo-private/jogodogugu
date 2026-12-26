@@ -17,7 +17,7 @@ Incorpore decisões editoriais novas na orientação relevante, com um exemplo c
 
 ## Conferir antes de publicar
 
-1. Rode `node verificar.cjs --sincronizar` para validar e copiar somente os dados para a página autônoma de impressão. Em seguida rode `node verificar.cjs` para verificar a correspondência sem gravar. Revise as mudanças e aumente a versão do cache de `sw.js` ao alterar o jogo.
+1. Rode `node verificar.cjs`. O jogo e a impressão publicada leem o mesmo `cartas.js`. Preserve essa fonte única e nunca cole os dados no HTML do site. Só o download para uso offline contém uma cópia fixa. Revise as mudanças e aumente a versão do cache de `sw.js` ao alterar o jogo.
 2. Confira as cartas mais longas no celular e no PDF. Teste a última carta, a confirmação ou o deslize para guardar, a persistência após recarregar e o funcionamento offline.
-3. Mantenha a página de impressão fora dos menus e dos links do jogo. Preserve as frentes brancas, os fundos opcionais dos versos e a posição espelhada das cartas no verso. Confira uma folha de cada baralho em escala de 100%.
+3. Mantenha a página de impressão fora dos menus e dos links do jogo. Preserve as frentes brancas, os fundos opcionais dos versos e a posição espelhada das cartas no verso. Use Gerar PDF e confira uma folha de cada baralho em escala de 100%. No formato A4 de 48 × 69 mm, as 600 cartas devem ocupar 38 folhas e 76 páginas intercaladas, sem páginas extras de rodapé. O botão de PDF deve gerar páginas físicas diretamente para evitar a repaginação do Safari.
 4. Em uma publicação autorizada, confira se os arquivos servidos pelo GitHub Pages correspondem aos testados. Mantenha as orientações editoriais no repositório, fora da interface do jogo.
