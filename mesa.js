@@ -219,3 +219,66 @@ estado=recuperar();
 contagem();
 if(estado.aberta)mostrar(estado.aberta==='rever');
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Sem cache offline nesta sessão.'));
+
+// No iOS, o Safari não compartilha o armazenamento do app da Tela de Início.
+function prepararInstalacao(){
+  const botao=$('#instalar'), guia=$('#guia');
+  const ipad=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const ios=ipad||/iPhone|iPod/.test(navigator.userAgent);
+  const modoApp=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen), (display-mode: window-controls-overlay)');
+  const chave='jogodogugu:instalado-ios';
+  let pedido=null, instalado=false, confirmado=false, verificacao=0;
+  if(ios){
+    if(ipad)$('#guia-titulo').textContent='Instalar no iPad';
+    botao.setAttribute('aria-haspopup','dialog');
+    botao.setAttribute('aria-controls','guia');
+    try{confirmado=localStorage.getItem(chave)==='1'}catch{}
+  }
+  async function atualizar(){
+    const vez=++verificacao;
+    if(instalado||confirmado||modoApp.matches||navigator.standalone||(!ios&&!pedido)){
+      botao.hidden=true;
+      if(guia.open)guia.close('fechar');
+      return;
+    }
+    let encontrado=false;
+    if(navigator.getInstalledRelatedApps){
+      try{encontrado=(await navigator.getInstalledRelatedApps()).some(a=>a.platform==='webapp')}catch{}
+    }
+    if(vez===verificacao)botao.hidden=encontrado;
+  }
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();
+    pedido=e;
+    atualizar();
+  });
+  window.addEventListener('appinstalled',()=>{
+    instalado=true;pedido=null;atualizar();
+  });
+  modoApp.addEventListener('change',atualizar);
+  window.addEventListener('pageshow',atualizar);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)atualizar()});
+  window.addEventListener('storage',e=>{
+    if(ios&&e.key===chave){confirmado=e.newValue==='1';atualizar()}
+  });
+  guia.onclose=()=>{
+    if(guia.returnValue!=='ocultar')return;
+    confirmado=true;
+    try{localStorage.setItem(chave,'1')}catch{}
+    atualizar();
+  };
+  botao.onclick=async()=>{
+    if(ios){guia.returnValue='';guia.showModal();return}
+    if(!pedido)return;
+    const atual=pedido;
+    pedido=null;
+    botao.hidden=true;
+    try{
+      await atual.prompt();
+      if((await atual.userChoice).outcome==='accepted')instalado=true;
+    }catch{aviso('Não foi possível iniciar a instalação. Tente pelo menu do navegador.')}
+    atualizar();
+  };
+  atualizar();
+}
+prepararInstalacao();

@@ -135,3 +135,38 @@ dialog button{background:none;border:1px solid #26385f54;font:600 15px system-ui
  .controles button{height:41px}
  #pilhas{margin-bottom:23px}
 }
+
+#instalar{display:flex;align-items:center;gap:7px;padding:0 14px;min-height:44px;font:500 14px system-ui;color:#ffe1aa;border-radius:22px;margin-top:4px}
+#instalar svg{width:17px;height:17px}
+#instalar:active{background:#fff1cf14}
+@media(hover:hover){#instalar:hover{background:#fff1cf14}}
+#guia p{margin:16px 0;text-wrap:pretty}
+#guia svg{width:1.24em;height:1.24em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#guia form div{margin-top:22px;flex-wrap:wrap}
+#guia button{padding:0 14px}
+#guia button[value=fechar]{color:#fff3d6;background:#2b3c74}
+#guia button[value=ocultar]{border:0;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px) and (orientation:portrait){
+ #mesa:has(#instalar:not([hidden])){--size:min(38vw,calc(19.9svh - 10px),calc(28svh - 80px))}
+ #mesa:has(#instalar:not([hidden])) #pilhas{margin-bottom:1.8svh}
+}
+@media(max-height:700px) and (orientation:portrait){
+ #mesa:has(#instalar:not([hidden])){--size:min(36vw,calc(19svh - 17px))}
+ #mesa:has(#instalar:not([hidden])) .quant{margin-top:15px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ #mesa:has(#instalar:not([hidden])){--size:min(35vw,calc(17.5svh - 14px))}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #mesa:has(#instalar:not([hidden])){--size:min(26svh,calc(51svh - 100px))}
+ #mesa:has(#instalar:not([hidden])) #pilhas{margin:3svh auto}
+ #instalar{margin-top:0}
+}
+@media(min-width:651px) and (min-height:541px){
+ #mesa:has(#instalar:not([hidden])){--size:min(24vw,32svh,calc(51svh - 152px),275px)}
+ #mesa:has(#instalar:not([hidden])) #pilhas{margin:3.8svh auto}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #mesa:has(#instalar:not([hidden])) .quant{margin-top:13px}
+ #mesa:has(#instalar:not([hidden])) #pilhas{margin:1.5svh auto}
+}

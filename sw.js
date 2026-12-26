@@ -1,4 +1,4 @@
-const cacheName='jogodogugu-4';
+const cacheName='jogodogugu-5';
 const arquivos=[
   './','./index.html','./cartas.js','./mesa.js','./mesa.css',
   './grao.svg','./fibras.svg','./bevan.woff','./regular.woff','./bold.woff',
