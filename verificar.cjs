@@ -37,3 +37,17 @@ assert.equal(entries.size,2600);
 assert.deepEqual(Object.fromEntries(totals),{Filmes:100,'Músicas':100,Desenho:200,Pessoa:70,Lugar:65,Coisa:65});
 console.log('600 cartas, 2.600 respostas únicas. Desenho com 100 cartas de um asterisco e 100 de dois, 50 marcações em cada linha.');
 
+
+// A impressão funciona sozinha, inclusive quando o HTML é salvo localmente.
+const arquivo = __dirname + '/cartas-b62c743b1c2e.html';
+const fonte = fs.readFileSync(__dirname + '/cartas.js', 'utf8').trim();
+const html = fs.readFileSync(arquivo, 'utf8');
+const blocos = [...html.matchAll(/<script>\s*(const baralhos\s*=[\s\S]*?)\s*<\/script>/g)];
+assert.equal(blocos.length, 1, 'Confira o bloco de cartas da impressão.');
+assert(!/<\/script/i.test(fonte), 'Remova a tag de fechamento dos dados.');
+if (blocos[0][1] !== fonte) {
+  assert(process.argv.includes('--sincronizar'), 'Impressão desatualizada. Rode node verificar.cjs --sincronizar');
+  const atualizado = html.replace(blocos[0][0], () => '<script>\n'+fonte+'\n\n</script>');
+  fs.writeFileSync(arquivo, atualizado);
+  console.log('Dados das cartas atualizados na impressão.');
+}
