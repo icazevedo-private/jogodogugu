@@ -34,6 +34,10 @@ h1{font:900 23px Slab}
 #total{margin:5px 0 18px;font-size:14px;color:#4c5a75;font-variant-numeric:tabular-nums}
 label{display:block;font-size:13px;font-weight:650;margin:13px 0 5px}
 select{width:100%;font-size:14px}
+#medidas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;grid-column:1/-1}
+#medidas input{min-width:0;width:100%;padding:10px 12px;border:1px solid #cdd4e1;border-radius:9px;cursor:text;font-size:16px}
+#medidas p{grid-column:1/-1;margin:8px 0 0}
+#medidas.invalido p{color:#a42d2d}
 .check{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500}
 .check input{margin:0;width:17px;height:17px}
 hr{border:0;border-top:1px solid var(--linha);margin:20px 0}
@@ -71,7 +75,7 @@ article>svg{width:100%;height:auto;display:block}
 }
 @media(max-width:500px){.options{display:block}#exportar svg{display:none}#zoom{min-width:60px}}
 @media print{
- html,body{background:white;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ :root,body{background:white;margin:0!important;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  header,main,noscript{display:none!important}
  #papel{display:block}
  #papel article{position:relative;break-inside:avoid;break-after:page}
@@ -93,10 +97,15 @@ article>svg{width:100%;height:auto;display:block}
 <p id="total" aria-live="polite">Preparando as cartas…</p>
 <div class="options">
 <div><label for="deck">Baralho</label><select id="deck"><option value="all">Todos os baralhos</option><option value="mimica">Mímica</option><option value="desenho">Desenho</option><option value="dicas">Dicas</option></select></div>
-<div><label for="paper">Papel</label><select id="paper"><option value="4">A4 · Retrato</option><option value="3">A3 · Paisagem</option></select></div>
+<div><label for="paper">Papel</label><select id="paper"><option value="4">A4 · 210 × 297 mm</option><option value="3">A3 · 297 × 420 mm</option></select></div>
 <div><label for="size">Tamanho das cartas</label><select id="size"></select></div>
+<div id="medidas" hidden>
+<div><label for="largura">Largura (mm)</label><input type="text" inputmode="decimal" id="largura" value="39" aria-describedby="encaixe"></div>
+<div><label for="altura">Altura (mm)</label><input type="text" inputmode="decimal" id="altura" value="55" aria-describedby="encaixe"></div>
+<p id="encaixe" role="status"></p>
+</div>
 <div><label for="side">Impressão</label><select id="side"><option value="both">Frente e verso</option><option value="front">Somente frentes</option><option value="back">Somente versos</option></select></div>
-<div id="inkbox"><label for="ink">Tinta do verso</label><select id="ink"><option value="bw">Preto e branco</option><option value="color">Cor de cada baralho</option></select></div>
+<div id="inkbox"><label for="ink">Acabamento do verso</label><select id="ink"><option value="bw">Preto e branco</option><option value="color">Tinta colorida em fundo branco</option><option value="full">Fundo colorido por baralho</option></select></div>
 </div>
 <label class="check"><input type="checkbox" id="cut" checked>Guias de corte</label>
 <button id="prova" disabled>Imprimir só esta folha</button>
@@ -742,7 +751,8 @@ const baralhos = {
 const $=id=>document.getElementById(id);
 const nomes={mimica:'Mímica',desenho:'Desenho',dicas:'Dicas'};
 const cores={mimica:'#b13848',desenho:'#146771',dicas:'#59422d'};
-const formatos=[[39,55,5],[48,69,4],[63,88,3]];
+const fundos={mimica:'#eea48d',desenho:'#a3cec0',dicas:'#d9c59e'};
+const formatos=[[39,55],[48,69],[63,88]];
 const todos=Object.keys(nomes).flatMap(k=>baralhos[k].map(c=>({...c,k})));
 const escala=document.createElement('canvas').getContext('2d');
 const escapeXML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -763,9 +773,9 @@ function quebrar(str,limite,t){
 }
 const cache=new Map();
 function frente(c,w,h){
-  const chave=c.k+'-'+c.numero+'-'+w;
+  const chave=c.k+'-'+c.numero+'-'+w+'-'+h;
   if(cache.has(chave))return cache.get(chave);
-  const s=w/390,H=h/s, dica=c.k==='dicas',des=c.k==='desenho';
+  const s=Math.min(w/390,h/540),H=h/s, dica=c.k==='dicas',des=c.k==='desenho';
   const topo=dica?106:des?37:83;
   let a='';
   if(!des){
@@ -809,7 +819,7 @@ function frente(c,w,h){
     y+=espaco+lh*fila.length;a+=regra();
   });
   a+=texto(nomes[c.k].toUpperCase()+'  ·  '+String(c.numero).padStart(3,'0'),195,H-18,16,'middle','Slab',900);
-  const html='<g class="face" data-id="'+chave+'" data-size="'+tam*s+'" transform="scale('+s+')">'+a+'</g>';
+  const html='<g class="face" data-id="'+chave+'" data-size="'+tam*s+'" transform="translate('+((w-390*s)/2)+' 0) scale('+s+')">'+a+'</g>';
   cache.set(chave,html);
   return html;
 }
@@ -827,18 +837,21 @@ function selo() {
 }
 const serrilha=selo();
 function verso(c,w,h,cor){
-  const tinta=cor?cores[c.k]:'#000';
+  const tinta=cor==='bw'?'#000':cores[c.k];
+  const papel=cor==='full'?fundos[c.k]:'white';
+  const seloFundo=cor==='full'?'#fae6b6':'white';
   const logo="M67 15A33 33 0 1 0 77 40H47M106 8V42C106 83 170 83 170 42V8";
   const tw={mimica:207,desenho:247,dicas:157}[c.k];
   const tit=nomes[c.k].toUpperCase();
   let a=texto('JOGO DO',175,66,31,'middle','Bevan');
   a+='<g transform="translate(52 80) scale(.665)" stroke-linecap="round" stroke-linejoin="round" fill="none">';
-  for(const [d,t] of [[tinta,27],['white',20],[tinta,11]])
+  for(const [d,t] of [[tinta,27],[papel,20],[tinta,11]])
     a+='<path d="'+logo+'M257 15A33 33 0 1 0 267 40H237M296 8V42C296 83 360 83 360 42V8" stroke="'+d+'" stroke-width="'+t+'"/>';
-  a+='</g><path d="'+serrilha+'"/><rect x="40" y="219" width="270" height="154" rx="25" fill="white"/>';
+  a+='</g><path d="'+serrilha+'"/><rect x="40" y="219" width="270" height="154" rx="25" fill="'+seloFundo+'"/>';
   a+='<g transform="translate(175 315) scale('+(tw/medir(tit,53,'Bevan'))+' 1)">'+texto(tit,0,0,53,'middle','Bevan')+'</g>';
   a+='<path d="M175 433q2 11 10 12-8 1-10 12-2-11-10-12 8-1 10-12M126 445l33-1v2Zm98 0-33-1v2Z"/>';
-  return '<g fill="'+tinta+'" transform="translate(0 '+((h-w*500/350)/2)+') scale('+(w/350)+')">'+a+'</g>';
+  const s=Math.min(w/350,h/490);
+  return '<g fill="'+tinta+'" transform="translate('+((w-350*s)/2)+' '+((h-500*s)/2)+') scale('+s+')">'+a+'</g>';
 }
 let cfg,indice=0,face='front',grande=false,pronto=false;
 function pagina(n,lado){
@@ -847,6 +860,18 @@ function pagina(n,lado){
   const costas=lado==='back';
   const lote=lista.slice(n*cap,(n+1)*cap);
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'">';
+  // No verso, a cor avança 1 mm nas bordas externas da grade para tolerar o corte.
+  if(costas&&cor==='full'){
+    const campos={};
+    lote.forEach((c,j)=>{
+      const col=nx-1-j%nx,row=Math.floor(j/nx);
+      const x=x0+col*w, y=y0+row*h;
+      const esq=x-(col===0?10:0),dir=x+w+(col===nx-1?10:0);
+      const topo=y-(row===0?10:0),fim=y+h+(row===ny-1?10:0);
+      campos[c.k]=(campos[c.k]||'')+'M'+esq+' '+topo+'H'+dir+'V'+fim+'H'+esq+'Z';
+    });
+    for(const [k,d] of Object.entries(campos))svg+='<path fill="'+fundos[k]+'" d="'+d+'"/>';
+  }
   lote.forEach((c,j)=>{
     const col=j%nx,row=Math.floor(j/nx);
     const x=x0+(costas?nx-1-col:col)*w, y=y0+row*h;
@@ -876,18 +901,50 @@ function pagina(n,lado){
   svg+='</g></svg>';
   return '<article>'+svg+'</article>';
 }
+// Unidades em décimos de milímetro. Reservar espaço para as marcas e a régua.
+function grade(w,h){
+  const papel=$('paper').value==='3'?[4200,2970]:[2100,2970];
+  const calcular=(W,H)=>{
+    const nx=Math.floor((W-100)/w),ny=Math.floor((H-160)/h);
+    return {W,H,nx,ny,cap:nx*ny};
+  };
+  const a=calcular(...papel),b=calcular(...papel.reverse());
+  return b.cap>a.cap?b:a;
+}
+function medida(id){
+  const v=$(id).value.trim().replace(',','.');
+  return /^\d{1,3}(\.\d)?$/.test(v)?Math.round(Number(v)*10):0;
+}
 function atualizar(){
-  const a3=$('paper').value==='3',W=a3?4200:2100,H=2970;
-  const [larg,alt,ny]=formatos[+$('size').value];
-  const w=larg*10,h=alt*10,nx=ny*(a3?2:1),cap=nx*ny;
+  const personalizada=$('size').value==='manual';
+  $('medidas').hidden=!personalizada;
+  const [w,h]=personalizada?[medida('largura'),medida('altura')]:formatos[+$('size').value].map(n=>n*10);
+  const erro=w<350||w>1000?'Informe a largura de 35 a 100 mm, com até uma casa decimal.':
+    h<480||h>1500?'Informe a altura de 48 a 150 mm, com até uma casa decimal.':
+    h<w?'Use a menor medida como largura.':'';
+  $('exportar').disabled=$('prova').disabled=!!erro;
+  $('medidas').classList.toggle('invalido',!!erro);
+  document.querySelector('.viewer').hidden=!!erro;
+  $('papel').replaceChildren();
+  if(erro){
+    cfg=null;
+    $('total').textContent='Confira as medidas da carta';
+    $('encaixe').textContent=erro;
+    $('orientacao').textContent=$('duplex').textContent='';
+    return;
+  }
+  const {W,H,nx,ny,cap}=grade(w,h);
+  const paisagem=W>H;
+  $('encaixe').textContent=nx+' colunas × '+ny+' linhas · '+cap+' cartas por folha. Use as medidas da sua carta original.';
+  if(w!==cfg?.w||h!==cfg?.h)cache.clear();
   const lista=todos.filter(c=>$('deck').value==='all'||c.k===$('deck').value);
   const total=Math.ceil(lista.length/cap),modo=$('side').value;
-  const cor=$('ink').value==='color',corte=$('cut').checked;
+  const cor=$('ink').value,corte=$('cut').checked;
   cfg={W,H,w,h,nx,ny,cap,lista,total,modo,cor,corte};
-  $('formato').textContent='@page{size:'+W/10+'mm 297mm;margin:0}@media print{#papel article{width:'+W/10+'mm;height:296mm}#papel svg{width:'+W/10+'mm;height:297mm}}';
+  $('formato').textContent='@page{size:'+W/10+'mm '+H/10+'mm;margin:0}@media print{#papel article{width:'+W/10+'mm;height:'+(H/10-1)+'mm}#papel svg{width:'+W/10+'mm;height:'+H/10+'mm}}';
   $('total').textContent=lista.length+' cartas · '+total+' folhas · '+(modo==='both'?total*2:total)+' páginas';
-  $('orientacao').textContent=(a3?'A3 em paisagem':'A4 em retrato')+', escala de 100%, sem margens, cabeçalhos ou rodapés.';
-  const borda=a3?'curta':'longa';
+  $('orientacao').textContent='A'+$('paper').value+' em '+(paisagem?'paisagem':'retrato')+', escala de 100%, sem margens, cabeçalhos ou rodapés.';
+  const borda=paisagem?'curta':'longa';
   $('duplex').textContent=modo==='both'?'Imprima frente e verso com virada pela borda '+borda+'. As páginas já estão intercaladas.':modo==='front'?'Imprima em uma face. Para acrescentar versos depois, mantenha o mesmo papel, tamanho e baralho.':'Versos já posicionados para virada pela borda '+borda+'. Mantenha a ordem das folhas e desative o espelhamento da impressora.';
   $('inkbox').hidden=modo==='front';
   $('front').parentElement.hidden=modo!=='both';
@@ -926,7 +983,7 @@ function dimensionar(){
 }
 let prova=false;
 function montar(){
-  if(!pronto||$('papel').childElementCount)return;
+  if(!pronto||!cfg||$('papel').childElementCount)return;
   const lados=cfg.modo==='both'?['front','back']:[cfg.modo];
   let html='';
   for(let i=0;i<cfg.total;i++)if(!prova||i===indice)for(const lado of lados)html+=pagina(i,lado);
@@ -941,16 +998,18 @@ window.addEventListener('afterprint',()=>{prova=false;$('papel').replaceChildren
 window.addEventListener('resize',dimensionar);
 function opcoes(){
   const antes=$('size').value||'0';
-  $('size').replaceChildren(...formatos.map(([w,h,n],i)=>new Option(w+' × '+h+' mm · '+n*n*($('paper').value==='3'?2:1)+' por folha',i)));
+  $('size').replaceChildren(...formatos.map(([w,h],i)=>new Option(w+' × '+h+' mm · '+grade(w*10,h*10).cap+' por folha',i)),new Option('Medidas personalizadas','manual'));
   $('size').value=antes;
 }
 async function iniciar(){
   await Promise.all(['400 30px Slab','900 30px Slab','400 30px Bevan'].map(f=>document.fonts.load(f,'Açúcar')));
   await document.fonts.ready;
+  if(location.hash==='#verso-colorido')$('ink').value='full';
   opcoes();atualizar();pronto=true;
   $('exportar').disabled=$('prova').disabled=false;
   $('exportar').onclick=()=>imprimir(false);
   $('prova').onclick=()=>imprimir(true);
+  for(const id of ['largura','altura'])$(id).oninput=()=>{indice=0;atualizar()};
   for(const id of ['deck','size','paper','ink','side','cut'])$(id).onchange=()=>{
     if(id==='paper')opcoes();
     if(['deck','size','paper'].includes(id))indice=0;
