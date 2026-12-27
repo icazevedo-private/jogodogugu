@@ -115,7 +115,6 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
  #turno .ampulheta{margin:12px 0}
 }
 
-#mapa .peao.largada{width:3.2%;transform:translate(-50%,-62%)}
 #turno .frente-sorteada,#turno .pistas{
   padding:12px 7% 6px;position:relative;isolation:isolate;overflow:hidden;
   color:#33291e;background:#f6e2b6;border:1px solid #ddbf89;border-radius:6px;

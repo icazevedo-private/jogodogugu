@@ -10,9 +10,9 @@ Duas equipes dividem o aparelho. Escolham a duração da ampulheta, rolem os dad
 
 A casa onde o peão está define a prova da vez. Em Mímica e Desenho, o dado indica o item da carta e quantas casas avançar se a equipe acertar. O destaque mostra o destino. Essa casa só define a prova da próxima vez da equipe.
 
-Os peões começam fora da trilha e a primeira prova é Mímica. Por exemplo, ao tirar 2 na largada, faça a mímica do item 2. Com o acerto, o peão vai para a casa 2 e a equipe joga Desenho na próxima vez.
+Os dois peões começam na casa 1 (Início), de Mímica. Por exemplo, ao tirar 2 na primeira jogada, faça a mímica do item 2. Com o acerto, o peão avança duas casas e chega à casa 3.
 
-O botão “Testar som” reproduz os dados sem rolar nem alterar a partida. Se não ouvir, verifique o volume de mídia e a saída de áudio do aparelho.
+Na tela “Quem começa?”, o botão “Testar som” reproduz os dados sem rolar nem alterar a partida. Se não ouvir, verifique o volume de mídia e a saída de áudio do aparelho.
 
 A ampulheta digital começa em 1 min e 30 s por padrão. O manual físico não especifica a duração. Revelem a carta, leiam o item em destaque e toquem em “Iniciar tempo” para começar a contagem. Três bipes avisam quando o tempo acaba. Mantenham o app aberto e o som do aparelho ligado. Na tela de desenho, é possível desfazer o último traço ou limpar o quadro e desfazer a limpeza.
 

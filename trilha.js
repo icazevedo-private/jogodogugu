@@ -105,7 +105,7 @@ const Trilha = (() => {
   }
   // Na largada, a primeira prova é a do Início. O dado só altera o destino.
   function prova(posicao){
-    const {k,nome}=casas[Math.max(1,posicao)-1];
+    const {k,nome}=casas[posicao-1];
     return {k,nome,deck:({M:'mimica',D:'desenho',I:'dicas'})[k]};
   }
   const destino=(posicao,passos)=>Math.min(casas.length,posicao+passos);

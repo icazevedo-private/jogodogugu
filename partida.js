@@ -1,7 +1,7 @@
 'use strict';
 (() => {
-  // Posição 0 fica ao lado da trilha. A primeira Mímica conta como casa 1.
-  const casas=[{...Trilha.casas[0],x:384,y:881},...Trilha.casas];
+  // A numeração da partida vai de 1 (Início) até 40 (Final).
+  const casas=[null,...Trilha.casas];
   const fim=Trilha.casas.length, padrao=90;
   const duracao=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   const chave='jogodogugu:tabuleiro:1';
@@ -15,7 +15,7 @@
     return dado();
   }
   const provaDaVez=()=>Trilha.prova(jogo.pos[jogo.vez]);
-  // Os índices desenhados no SVG começam em zero. Na partida o zero é a largada.
+  // Os índices desenhados no SVG começam em zero. Na partida a primeira casa é 1.
   function marcarDestino(numero){
     const alvo=mapa.querySelector('.alvo');
     if(alvo && Number(alvo.dataset.numero)===numero)return;
@@ -38,17 +38,19 @@
     const texto=final?'Último desenho':`Casa ${numero}`;
     return `<div class="resultado">${face(valor)}<div><small>${final?'Para vencer':'Destino se acertar'}</small><b>${texto}</b></div></div>`;
   }
-  const novo=()=>({versao:4,fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:padrao});
+  const novo=()=>({versao:5,fase:'inicio',vez:0,pos:[1,1],filas:novoJogo().filas,tempo:padrao});
   let jogo,intervalo,animando=false;
   try {
     const antigo=JSON.parse(localStorage.getItem(chave));
     // Preservar a casa física das equipes que já andaram na versão anterior.
-    if(antigo && !antigo.versao){
+    if(antigo && (!antigo.versao||antigo.versao<5)){
       for(const estado of [antigo,antigo.anterior]){
-        if(estado)estado.pos=estado.pos.map(n=>n===0?0:n+1);
+        if(estado)estado.pos=estado.pos.map(n=>!antigo.versao?n+1:n===0?1:n);
       }
-      if(antigo.fase==='inicio')antigo.tempo=padrao;
-      antigo.versao=2;
+      if(!antigo.versao){
+        if(antigo.fase==='inicio')antigo.tempo=padrao;
+        antigo.versao=2;
+      }
     }
     if(antigo?.pos?.length===2 && antigo.pos.every(n=>casas[n]) && antigo.filas)jogo=antigo;
   } catch {}
@@ -66,14 +68,13 @@
   function situar(i,n,juntas){
     const {x,y,r}=casas[n],p=$('#peao'+i);
     p.classList.toggle('juntas',juntas);
-    p.classList.toggle('largada',n===0);
     const d=juntas?(i?33:-33):0;
     p.style.left=(x+d*Math.cos(r*Math.PI/180))/14+'%';
     p.style.top=(y+(juntas?10:0)+d*Math.sin(r*Math.PI/180))/9.8+'%';
     p.classList.toggle('vez',jogo.vez===i&&jogo.fase!=='inicio');
   }
   function placar(){
-    $('#placar').innerHTML=jogo.pos.map((n,i)=>`<div class="time ${jogo.vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===0?'Largada':n===fim?'Final · 40':'Casa '+n}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
+    $('#placar').innerHTML=jogo.pos.map((n,i)=>`<div class="time ${jogo.vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===1?'Início · 1':n===fim?'Final · 40':'Casa '+n}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
     jogo.pos.forEach((n,i)=>situar(i,n,jogo.pos[0]===jogo.pos[1]));
   }
   // A folha ocupa a tela inteira para mostrar o desenho sem revelar a resposta.
@@ -182,6 +183,7 @@
   }
   function pintar(){
     clearInterval(intervalo);
+    $('#teste-som').hidden=jogo.fase!=='inicio';
     $('#reiniciar').hidden=jogo.fase==='inicio'||jogo.fase==='fim';
     placar();
     let titulo='',miolo='',chamada='Vez da '+equipe(jogo.vez);
@@ -209,7 +211,6 @@
         const instrucao=prova.k==='L'?'A sua equipe escolhe entre Mímica e Desenho.':
           prova.k==='X'?'A '+rival+' escolhe a prova para a '+jogador+'.':
           final?'O dado escolhe o item. Acertem este desenho para vencer.':
-          posicao===0?'A partida começa com Mímica. O dado indica o item e quantas casas vale o acerto.':
           'O dado indica o item da carta e quantas casas vale o acerto.';
         miolo+='<p>'+instrucao+'</p>'+botao('rolar','Jogar o dado');
       }
@@ -335,7 +336,7 @@
         fonte.connect(som.destination);
         fonte.start();
       }catch{
-        if(id===execucao)aviso('Não foi possível tocar os dados. Toque em “Testar som” para tentar de novo.');
+        if(id===execucao)aviso('Não foi possível tocar o som dos dados.');
       }
     }
   }
@@ -398,7 +399,7 @@
     jogo.fase='preparar';
   }
   function migrarRodada(){
-    if(jogo.versao>=4)return;
+    if(jogo.versao>=5)return;
     // A v3 selecionava pela casa de destino. Só recalcular antes de revelar.
     if(jogo.versao===3){
       const r=turno();
@@ -409,7 +410,7 @@
         definirProva(jogo.sorteio);
       }
     }
-    jogo.versao=4;
+    jogo.versao=5;
     salvar();
   }
   const passos=r=>r.deck==='dicas'?7-r.usadas:r.dado;
