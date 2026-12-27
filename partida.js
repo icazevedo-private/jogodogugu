@@ -1,21 +1,33 @@
 'use strict';
 (() => {
-  const {casas} = Trilha, fim=casas.length-1;
+  // Posição 0 fica ao lado da trilha. A primeira Mímica conta como casa 1.
+  const casas=[{...Trilha.casas[0],x:384,y:881},...Trilha.casas];
+  const fim=Trilha.casas.length, padrao=90;
+  const duracao=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   const chave='jogodogugu:tabuleiro:1';
   const raiz=$('#partida'), painel=$('#turno'), mapa=$('#mapa');
   const times=['Coral','Azul'];
   const equipe=i=>'Equipe '+times[i];
   const dado=()=>1+Math.floor(Math.random()*6);
-  const novo=()=>({fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:60});
+  const novo=()=>({versao:2,fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:padrao});
   let jogo,intervalo,animando=false;
   try {
     const antigo=JSON.parse(localStorage.getItem(chave));
+    // Preservar a casa física das equipes que já andaram na versão anterior.
+    if(antigo && !antigo.versao){
+      for(const estado of [antigo,antigo.anterior]){
+        if(estado)estado.pos=estado.pos.map(n=>n===0?0:n+1);
+      }
+      if(antigo.fase==='inicio')antigo.tempo=padrao;
+      antigo.versao=2;
+    }
     if(antigo?.pos?.length===2 && antigo.pos.every(n=>casas[n]) && antigo.filas)jogo=antigo;
   } catch {}
   jogo ||= novo();
   const salvar=()=>{try{localStorage.setItem(chave,JSON.stringify(jogo))}catch{aviso('Partida disponível apenas nesta aba.')}};
   const atual=()=>casas[jogo.pos[jogo.vez]];
-  const aberta=()=>jogo.fase==='jogando';
+  const aberta=()=>jogo.fase==='previa'||jogo.fase==='jogando';
+  const contando=()=>jogo.fase==='jogando'&&jogo.tempo>0;
   const turno=()=>jogo.rodada;
   const cartaAtual=()=>baralhos[turno().deck][turno().i];
   const botao=(id,t,cls='principal')=>`<button data-acao="${id}" class="${cls}">${t}</button>`;
@@ -26,18 +38,22 @@
   function situar(i,n,juntas){
     const {x,y,r}=casas[n],p=$('#peao'+i);
     p.classList.toggle('juntas',juntas);
+    p.classList.toggle('largada',n===0);
     const d=juntas?(i?33:-33):0;
     p.style.left=(x+d*Math.cos(r*Math.PI/180))/14+'%';
     p.style.top=(y+(juntas?10:0)+d*Math.sin(r*Math.PI/180))/9.8+'%';
     p.classList.toggle('vez',jogo.vez===i&&jogo.fase!=='inicio');
   }
   function placar(){
-    $('#placar').innerHTML=jogo.pos.map((n,i)=>`<div class="time ${jogo.vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===0?'Início':n===fim?'Final':'Casa '+(n+1)}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
+    $('#placar').innerHTML=jogo.pos.map((n,i)=>`<div class="time ${jogo.vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===0?'Largada':n===fim?'Final · 40':'Casa '+n}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
     jogo.pos.forEach((n,i)=>situar(i,n,jogo.pos[0]===jogo.pos[1]));
   }
   // A folha ocupa a tela inteira para mostrar o desenho sem revelar a resposta.
   const folha=$('#rascunho'), tela=$('#papel'), ctx=tela.getContext('2d');
-  let riscos=[], caneta=null;
+  let riscos=[], apagados=null, caneta=null;
+  function zerarQuadro(){
+    riscos=[];apagados=null;caneta=null;
+  }
   function redesenhar(){
     const w=tela.clientWidth,h=tela.clientHeight;
     if(!w||!h)return;
@@ -53,7 +69,9 @@
       for(const p of risco)ctx.lineTo(...p);
       ctx.stroke();
     }
-    $('#apagar').disabled=!riscos.length;
+    $('#limpar').disabled=!riscos.length;
+    $('#apagar').disabled=!riscos.length&&!apagados;
+    $('#apagar').textContent=apagados&&!riscos.length?'Desfazer limpeza':'Desfazer traço';
   }
   function ponto(e){
     const a=tela.getBoundingClientRect(),escala=300/Math.min(a.width,a.height);
@@ -71,7 +89,15 @@
     risco.push(ponto(e));ctx.lineTo(...risco.at(-1));ctx.stroke();
   };
   tela.onlostpointercapture=()=>{caneta=null};
-  $('#apagar').onclick=()=>{riscos.pop();redesenhar()};
+  $('#apagar').onclick=()=>{
+    if(riscos.length)riscos.pop();
+    else if(apagados){riscos=apagados;apagados=null}
+    redesenhar();
+  };
+  $('#limpar').onclick=()=>{
+    if(!riscos.length)return;
+    apagados=riscos;riscos=[];caneta=null;redesenhar();
+  };
   function desenhar(){
     folha.showModal();
     $('#tempo-folha').textContent=$('#segundos')?.textContent||'';
@@ -84,7 +110,6 @@
     const ativo=location.hash==='#tabuleiro';
     document.body.classList.toggle('com-tabuleiro',ativo);
     raiz.hidden=!ativo;
-    clearInterval(intervalo);
     if(ativo){
       if(!mapa.firstChild){
         mapa.innerHTML=Trilha.svg()+[0,1].map(i=>`<span class="peao" id="peao${i}">${peao(i)}</span>`).join('');
@@ -111,8 +136,7 @@
   };
   function reiniciar(){
     confirmar('Nova partida?','As duas equipes voltam ao início. O histórico do modo só de cartas fica preservado.','Recomeçar',()=>{
-      const tempo=jogo.tempo;
-      riscos=[];jogo=novo();jogo.tempo=tempo;atualizar();
+      zerarQuadro();jogo=novo();atualizar();
     });
   }
   $('#reiniciar').onclick=reiniciar;
@@ -125,6 +149,7 @@
   function atualizar(){
     salvar();
     if(!raiz.hidden){pintar();if(!aberta())window.scrollTo(0,0)}
+    else clearInterval(intervalo);
   }
   function pintar(){
     clearInterval(intervalo);
@@ -132,11 +157,13 @@
     placar();
     let titulo='',miolo='',chamada='Vez da '+equipe(jogo.vez);
     const r=turno(), c=atual(), final=jogo.pos[jogo.vez]===fim;
+    const jogador=equipe(jogo.vez), rival=equipe(1-jogo.vez);
+    const escolha=c.k==='X'?rival:jogador;
     if(jogo.fase==='inicio'){
       chamada='Duas equipes';
       titulo='Quem começa?';
       miolo=`<p>Separem lápis e papel para as disputas de desenho. Cada equipe joga um dado. Começa quem tirar o maior número.</p>
-        <label>Tempo por jogada <select id="tempo">${[30,60,90,120,0].map(t=>`<option value="${t}" ${t===jogo.tempo?'selected':''}>${t?t+' s':'Sem limite'}</option>`).join('')}</select></label>`;
+        <label>Tempo por jogada <select id="tempo">${[30,60,90,120,0].map(t=>`<option value="${t}" ${t===jogo.tempo?'selected':''}>${t?duracao(t):'Sem limite'}</option>`).join('')}</select></label>`;
       if(jogo.abertura)miolo+='<p>Empate! Joguem de novo.</p>';
       miolo+=botao('sortear','Rolar os dois dados');
     }else if(jogo.fase==='vez'){
@@ -144,13 +171,21 @@
       if(jogo.abertura)chamada=equipe(jogo.vez)+' começa';
       if(jogo.anterior)miolo+=`<p class="resumo">${jogo.anterior.texto}</p>`;
       if(c.k==='L'||c.k==='X'){
-        miolo+=`<p>${equipe(c.k==='X'?1-jogo.vez:jogo.vez)}, escolham a prova da vez.</p>`+botao('mimica','Mímica')+botao('desenho','Desenho','secundario');
+        miolo+=`<p>Jogue o dado. ${c.k==='X'?'A '+rival+' escolhe a prova para a '+jogador+'.':'A sua equipe escolhe a própria prova.'}</p>`+botao('rolar','Jogar o dado');
       }else if(c.k==='I'){
-        miolo+='<p>Sem dado. Entregue o aparelho a quem vai ler as pistas na '+equipe(1-jogo.vez)+'.</p>'+botao('dicas','Puxar carta de Dicas');
+        miolo+=`<p>Sem dado. Passe o aparelho para alguém da <b>${rival}</b> ler as dicas. Só a pessoa da vez na ${jogador} pode adivinhar.</p>`+botao('dicas','Puxar carta de Dicas');
       }else{
-        miolo+=`<p>${final?'Acertem este desenho para vencer. O dado escolhe o item.':'O dado escolhe o item da carta e quantas casas valem o acerto.'}</p>`+botao(c.k==='M'?'mimica':'desenho','Jogar o dado');
+        const primeira=jogo.pos[jogo.vez]===0;
+        miolo+=`<p>${primeira?'O peão começa fora da trilha. Se acertarem, avancem até a casa indicada pelo dado.':final?'Acertem este desenho para vencer. O dado escolhe o item.':'O dado escolhe o item da carta e quantas casas valem o acerto.'}</p>`+botao(c.k==='M'?'mimica':'desenho','Jogar o dado');
       }
       if(jogo.anterior)miolo+=botao('desfazer','Desfazer última jogada','simples');
+    }else if(jogo.fase==='escolher'){
+      chamada=c.nome+' · Dado '+jogo.sorteio;
+      titulo=escolha+' escolhe';
+      miolo=face(jogo.sorteio)+(c.k==='X'
+        ? `<p>Passe o aparelho à <b>${rival}</b>. Qual prova a ${jogador} vai fazer?</p>`
+        : `<p>A ${jogador} escolhe e joga. Qual prova vocês querem fazer?</p>`);
+      miolo+=botao('mimica','Mímica')+botao('desenho','Desenho','secundario');
     }else if(jogo.fase==='fim'){
       chamada='Fim de jogo';
       titulo=equipe(jogo.vez)+' venceu!';
@@ -158,49 +193,111 @@
     }else{
       const card=cartaAtual(), dicas=r.deck==='dicas';
       const duelo=card.asteriscos?.includes(r.dado);
+      if(dicas)chamada=rival+' lê';
       if(!aberta()){
-        titulo=dicas?'Dicas':nomes[r.deck];
-        miolo=(dicas?'':face(r.dado))+`<p>${dicas?'Só quem vai ler as dicas deve ver a carta. Anuncie a categoria ao revelar.':duelo?'✳ Disputa! Mostre a palavra a um desenhista de cada equipe. Os dois desenham no papel ao mesmo tempo.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar',jogo.tempo?'Revelar e iniciar tempo':'Revelar carta');
+        titulo=duelo?'':nomes[r.deck];
+        if(c.k==='X')miolo+=`<p>A ${rival} escolheu ${nomes[r.deck]}. <b>Devolva o aparelho à ${jogador}.</b></p>`;
+        miolo+=(dicas?'':face(r.dado))+`<p>${dicas?'Só quem lê pode ver a resposta. Diga a categoria em voz alta e leia uma dica por vez, conforme a pessoa da '+jogador+' pedir.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
       }else{
-        chamada=duelo?'Disputa de desenho':nomes[r.deck]+' · '+(dicas?'Dica '+r.usadas+' de 6':'Item '+r.dado);
-        titulo=dicas?card.tipo:card.tipo==='Desenho'?'Desenho':card.tipo;
-        miolo=`<div class="segredo"><strong>${dicas?card.resposta:card.itens[r.dado-1]}</strong>${dicas?'<p>'+card.itens[r.usadas-1]+'</p>':''}</div>`;
-        if(jogo.tempo)miolo+='<div class="ampulheta"><span id="segundos"></span><progress aria-label="Tempo restante" id="progresso" max="'+jogo.tempo+'"></progress></div>';
-        if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
-        if(dicas&&r.usadas<6)miolo+=botao('dica','Ler próxima dica','secundario');
-        if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
-        else miolo+=botao(String(jogo.vez),'Acertou'+(final?'':' · +'+(dicas?7-r.usadas:r.dado)));
-        miolo+=botao('errou',duelo?'Ninguém acertou':'Não acertou','secundario');
+        const previa=jogo.fase==='previa';
+        chamada=dicas?rival+' lê · '+times[jogo.vez]+' responde':nomes[r.deck]+' · Item '+r.dado;
+        miolo=dicas? `<article class="segredo pistas">
+          <header>${card.tipo.toUpperCase()}</header><small>Resposta · não leia em voz alta</small>
+          <strong>${card.resposta}</strong>
+          ${previa?'':`<p><b>Dica ${r.usadas} de 6</b>${card.itens[r.usadas-1]}</p>`}
+          </article>`:frente(card,r.dado);
+        if(previa){
+          if(dicas)miolo+=`<p>Anuncie apenas “${card.tipo}”. A pessoa da vez tem um palpite por dica, sem ajuda da equipe.</p>`;
+          miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo · '+duracao(jogo.tempo):'Mostrar primeira dica');
+          if(r.deck==='desenho'&&!duelo)miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
+        }else{
+          if(jogo.tempo)miolo+='<div class="ampulheta"><span id="segundos" role="timer"></span><progress aria-label="Tempo restante" id="progresso" max="'+jogo.tempo+'"></progress></div>';
+          if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
+          if(dicas&&r.usadas<6)miolo+=botao('dica','Ler dica '+(r.usadas+1)+' de 6','secundario');
+          if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
+          else miolo+=botao(String(jogo.vez),(dicas?times[jogo.vez]+' acertou':'Acertou')+(final?'':' · +'+Math.min(passos(r),fim-jogo.pos[jogo.vez])));
+          miolo+=botao('errou',duelo?'Ninguém acertou':dicas?'Encerrar sem acerto':'Não acertou','secundario');
+        }
       }
+      if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>As duas equipes desenham ao mesmo tempo, no papel.</span></div></div>`+miolo;
     }
-    painel.innerHTML=`<div class="chamada">${chamada}</div><h3>${titulo}</h3>${miolo}`;
-    if(aberta()&&jogo.tempo){intervalo=setInterval(tick,250);tick()}
+    painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
+    if(contando()){intervalo=setInterval(tick,150);tick()}
+  }
+  const estrela='<svg class="sinal" role="img" aria-label="Asterisco"><use href="#asterisco"/></svg>';
+  function frente(card,numero){
+    const itens=card.itens.map((texto,i)=>{
+      const visivel=numero===i+1;
+      const marca=card.asteriscos?.includes(i+1)?estrela:'';
+      return `<div class="linha ${visivel?'sorteada':'oculta'}" ${visivel?'':'inert aria-hidden="true"'}>
+        <b>${i+1} •</b><span>${texto.toLocaleUpperCase('pt-BR')}</span>${marca}</div>`;
+    }).join('');
+    return `<article class="segredo frente-sorteada"><header>${card.tipo.toLocaleUpperCase('pt-BR')}</header>${itens}<footer>${card.numero}</footer></article>`;
+  }
+  // O toque que inicia a jogada também habilita o áudio no navegador.
+  let som;
+  function prepararSom(){
+    try{
+      const Contexto=window.AudioContext||window.webkitAudioContext;
+      if(!Contexto)return;
+      som ||= new Contexto();
+      if(som.state!=='running')som.resume().catch(()=>{});
+    }catch{} // O cronômetro e o aviso visual funcionam sem áudio.
+  }
+  document.addEventListener('pointerup',()=>{
+    if(contando()&&!turno().avisada&&som?.state!=='running')prepararSom();
+  });
+  function apitar(){
+    if(!som||som.state!=='running')return;
+    const agora=som.currentTime;
+    for(let i=0;i<3;i++){
+      const inicio=agora+i*.26, bip=som.createOscillator(),volume=som.createGain();
+      bip.frequency.value=880;
+      volume.gain.setValueAtTime(0,inicio);
+      volume.gain.linearRampToValueAtTime(.22,inicio+.012);
+      volume.gain.setValueAtTime(.22,inicio+.13);
+      volume.gain.linearRampToValueAtTime(0,inicio+.18);
+      bip.connect(volume).connect(som.destination);
+      bip.start(inicio);
+      bip.stop(inicio+.19);
+    }
   }
   function tick(){
-    const falta=Math.max(0,Math.ceil((turno().limite-Date.now())/1000));
-    $('#segundos').textContent=falta?Math.floor(falta/60)+':'+String(falta%60).padStart(2,'0'):'Tempo esgotado';
+    if(!contando())return;
+    const r=turno(),restante=r.limite-Date.now();
+    const falta=Math.max(0,Math.ceil(restante/1000));
+    const texto=falta?duracao(falta):'Tempo esgotado';
+    const contador=$('#segundos');
+    if(contador.textContent!==texto)contador.textContent=texto;
     $('#progresso').value=falta;
-    if(folha.open)$('#tempo-folha').textContent=$('#segundos').textContent;
+    if(folha.open)$('#tempo-folha').textContent=texto;
     if(!falta){
       clearInterval(intervalo);
+      contador.parentElement.classList.add('esgotado');
       const b=$('[data-acao="dica"]');if(b)b.disabled=true;
+      if(!r.avisada){
+        r.avisada=true;salvar();
+        if(restante>-3000)apitar();
+      }
     }
   }
   function puxar(deck){
-    riscos=[];
+    zerarQuadro();
     let fila=jogo.filas[deck];
     if(!fila.length)fila=jogo.filas[deck]=embaralhar(baralhos[deck]);
-    jogo.rodada={deck,i:fila.pop(),dado:deck==='dicas'?null:dado(),usadas:1};
+    jogo.rodada={deck,i:fila.pop(),dado:deck==='dicas'?null:(jogo.sorteio??dado()),usadas:1};
+    delete jogo.sorteio;
     jogo.abertura=null;
     jogo.anterior=null;
     jogo.fase='preparar';atualizar();
   }
+  const passos=r=>r.deck==='dicas'?7-r.usadas:r.dado;
   function resolver(ganhou){
-    const r=turno(), passo=r.dado||7-r.usadas;
-    const n=jogo.pos[ganhou],destino=Math.min(fim,n+passo);
+    const r=turno(), passo=passos(r);
+    const n=ganhou<0?0:jogo.pos[ganhou],destino=Math.min(fim,n+passo);
     const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
-    const detalhe=ganhou<0?'Os peões permanecem no lugar.':vence?'O último desenho encerra a partida.':equipe(ganhou)+' vai para '+(destino===fim?'o último desenho.':'a casa '+(destino+1)+' · '+casas[destino].nome+'.');
+    const detalhe=ganhou<0?'Os peões permanecem no lugar.':vence?'O último desenho encerra a partida.':equipe(ganhou)+' vai para '+(destino===fim?'o último desenho.':'a casa '+destino+' · '+casas[destino].nome+'.');
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{
       jogo.anterior={pos:[...jogo.pos],vez:jogo.vez,rodada:r,texto};
       jogo.fase=vence?'fim':'vez';
@@ -234,15 +331,32 @@
       confirmar('Desfazer a jogada?','Os peões voltarão às casas anteriores. A mesma carta voltará à mesa com o tempo reiniciado.','Desfazer',()=>{
         const {pos,vez,rodada}=jogo.anterior;
         Object.assign(jogo,{pos,vez,rodada,anterior:null,fase:'preparar'});
-        riscos=[];rodada.usadas=1;atualizar();
+        zerarQuadro();rodada.usadas=1;delete rodada.limite;delete rodada.avisada;atualizar();
       });
-    }else if(jogo.fase==='vez')puxar(a);
+    }else if(a==='rolar'&&jogo.fase==='vez'){
+      jogo.sorteio=dado();
+      jogo.anterior=null;
+      jogo.fase='escolher';
+      atualizar();
+    }else if(jogo.fase==='vez'||jogo.fase==='escolher')puxar(a);
     else if(a==='revelar'){
-      jogo.fase='jogando';turno().limite=Date.now()+jogo.tempo*1000;atualizar();
+      jogo.fase=(jogo.tempo||turno().deck==='dicas')?'previa':'jogando';
+      atualizar();
+    }else if((a==='iniciar'||a==='iniciar-papel')&&jogo.fase==='previa'){
+      if(jogo.tempo){
+        prepararSom();
+        turno().limite=Date.now()+jogo.tempo*1000;
+      }
+      jogo.fase='jogando';
+      atualizar();
+      if(a==='iniciar-papel')desenhar();
     }else if(a==='papel')desenhar();
     else if(a==='dica'){
       if(turno().usadas<6&&(!jogo.tempo||Date.now()<turno().limite)){turno().usadas++;atualizar()}
-    }else if(aberta())resolver(a==='errou'?-1:Number(a));
+    }else if(jogo.fase==='jogando'&&['0','1','errou'].includes(a))resolver(a==='errou'?-1:Number(a));
   };
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&contando()&&$('#segundos'))tick();
+  });
   navegar();
 })();

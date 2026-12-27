@@ -8,6 +8,14 @@ Escolha uma das três pilhas. Só quem está com o aparelho deve ver a frente da
 
 Duas equipes dividem o aparelho. Escolham a duração da ampulheta, rolem os dados para definir a primeira equipe e sigam as instruções de cada casa. Entreguem o aparelho a quem vai representar a palavra ou ler as dicas antes de revelar a carta. Em Desenho, usem o papel ou a tela. Para as disputas simultâneas com asterisco, usem lápis e papel. Toquem no tabuleiro para ampliá-lo.
 
+Os peões saem de fora da trilha. A primeira prova é Mímica. O primeiro acerto com 1 leva à casa Início e com 6 leva à sexta casa. A última é Desenho, na casa 40.
+
+A ampulheta digital começa em 1 min e 30 s por padrão. O manual físico não especifica a duração. Revelem a carta, leiam o item em destaque e toquem em “Iniciar tempo” para começar a contagem. Três bipes avisam quando o tempo acaba. Mantenham o app aberto e o som do aparelho ligado. Na tela de desenho, é possível desfazer o último traço ou limpar o quadro e desfazer a limpeza.
+
+Em Livre e Desafio, role o dado uma vez. Em Livre, a própria equipe escolhe entre Mímica e Desenho. Em Desafio, a adversária escolhe e devolve o aparelho a quem rolou o dado. O asterisco indica desenho simultâneo no papel.
+
+Em Dicas, passe o aparelho a um adversário, sem rolar o dado. Ele anuncia a categoria e lê as dicas em ordem, a pedido de quem joga. Só a pessoa da vez dá um palpite por dica. Um acerto vale 6, 5, 4, 3, 2 ou 1 casa, conforme o número de dicas usadas.
+
 A partida tem filas próprias e progresso local independente das cartas avulsas. O relógio continua contando ao sair. Confirmem o resultado da jogada mesmo se o tempo já tiver acabado. Ao chegar à última casa, acertem o desenho final na vez da equipe. Os traços desenhados na tela são temporários.
 
 ## Baralhos
