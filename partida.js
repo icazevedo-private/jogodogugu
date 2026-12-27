@@ -269,9 +269,12 @@
     ],{duration:610,easing:'ease-in-out'});
     animacao.finished.then(()=>giro.replaceWith(frente),()=>giro.replaceWith(frente));
   }
-  // O primeiro gesto de cada partida libera o áudio para o dado e a ampulheta.
+  // Liberar o áudio no próprio gesto, inclusive ao retomar uma partida.
   let som;
   function prepararSom(){
+    try{
+      if(navigator.audioSession)navigator.audioSession.type='playback';
+    }catch{}
     try{
       const Contexto=window.AudioContext||window.webkitAudioContext;
       if(!Contexto)return;
@@ -296,9 +299,6 @@
   }
   async function tocarDados(){
     const id=++execucao;
-    try{
-      if(navigator.audioSession)navigator.audioSession.type='playback';
-    }catch{}
     prepararSom();
     try{
       // O play precisa ser chamado no toque, antes do primeiro await.
@@ -328,6 +328,20 @@
   document.addEventListener('pointerup',()=>{
     if(contando()&&!turno().avisada&&som?.state!=='running')prepararSom();
   });
+  function tocarPulo(){
+    if(som?.state!=='running'||document.hidden)return;
+    const t=som.currentTime, pulo=som.createOscillator(), volume=som.createGain();
+    pulo.type='triangle';
+    pulo.frequency.setValueAtTime(330,t);
+    pulo.frequency.exponentialRampToValueAtTime(760,t+.055);
+    pulo.frequency.exponentialRampToValueAtTime(600,t+.115);
+    volume.gain.setValueAtTime(0,t);
+    volume.gain.linearRampToValueAtTime(.24,t+.006);
+    volume.gain.exponentialRampToValueAtTime(.0001,t+.125);
+    pulo.connect(volume).connect(som.destination);
+    pulo.start(t);
+    pulo.stop(t+.13);
+  }
   function apitar(){
     if(!som||som.state!=='running')return;
     const agora=som.currentTime;
@@ -413,6 +427,7 @@
         pos[i]++;
         placar(pos,i);
         const pouso={left:peao.style.left,top:peao.style.top,offset:.8};
+        tocarPulo();
         await peao.animate([
           {left,top,width,transform},
           {transform:'translate(-50%,-115%) scale(1.12) rotate(6deg)',offset:.38},
@@ -430,6 +445,7 @@
     const r=turno(), passo=passos(r);
     const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:Trilha.destino(n,passo);
     const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
+    if(destino>n&&!reduce.matches)prepararSom();
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
     const detalhe=ganhou<0?'Ninguém avança.':vence?'Este acerto vale a vitória.':`O peão avança ${destino-n} ${destino-n===1?'casa':'casas'}.`;
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{

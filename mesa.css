@@ -27,7 +27,9 @@ h2{margin:clamp(13px,2.4svh,32px) 0 0;display:flex;align-items:center;gap:16px;f
 h2:before,h2:after{content:'';width:clamp(36px,6vw,80px);height:8px;background:var(--gold);clip-path:polygon(0 50%,88% 42%,94% 0,100% 50%,94% 100%,88% 58%)}
 h2:after{transform:scaleX(-1)}
 #pilhas{display:flex;justify-content:center;gap:calc(var(--size)*.20);margin:var(--space) 0 clamp(26px,5.8svh,68px);align-items:center}
-.deck{width:var(--size);position:relative;display:flex;align-items:center;flex-direction:column;animation:deal .6s var(--delay) cubic-bezier(.22,.9,.32,1.12) backwards;user-select:none}
+.deck{width:var(--size);position:relative;display:flex;align-items:center;flex-direction:column;animation:deal .6s var(--delay) cubic-bezier(.22,.9,.32,1.12) backwards}
+.deck,.back,.back *,#mapa,#mapa *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.back svg,#mapa>svg{pointer-events:none}
 .mimica{--rot:-5deg;--ink:#b13848;--paper:#eea48d;--edge:#ad6455;--delay:0s}
 .desenho{--rot:0deg;--ink:#19707a;--paper:#a3cec0;--edge:#578c86;--delay:.09s}
 .dicas{--rot:5deg;--ink:#464035;--paper:#d9c59e;--edge:#9d875e;--delay:.18s}
