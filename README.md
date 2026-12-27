@@ -8,7 +8,7 @@ Escolha uma das três pilhas. Só quem está com o aparelho deve ver a frente da
 
 Duas equipes dividem o aparelho. Escolham a duração da ampulheta, rolem os dados para definir a primeira equipe e sigam as instruções de cada casa. Entreguem o aparelho a quem vai representar a palavra ou ler as dicas antes de revelar a carta. Em Desenho, usem o papel ou a tela. Para as disputas simultâneas com asterisco, usem lápis e papel. Toquem no tabuleiro para ampliá-lo.
 
-A casa onde o peão está define a prova da vez. Em Mímica e Desenho, o dado indica o item da carta e quantas casas avançar se a equipe acertar. O destaque mostra o destino. Essa casa só define a prova da próxima vez da equipe.
+A casa onde o peão está define a prova da vez. Em Mímica e Desenho, o dado indica o item da carta e quantas casas avançar se a equipe acertar. Após a confirmação do acerto, o peão avança casa por casa. A casa de chegada define a prova da próxima vez da equipe.
 
 Os dois peões começam na casa 1 (Início), de Mímica. Por exemplo, ao tirar 2 na primeira jogada, faça a mímica do item 2. Com o acerto, o peão avança duas casas e chega à casa 3.
 
@@ -18,7 +18,7 @@ A ampulheta digital começa em 1 min e 30 s por padrão. O manual físico não e
 
 Em Livre e Desafio, role o dado uma vez. Em Livre, a própria equipe escolhe entre Mímica e Desenho. Em Desafio, a adversária escolhe e devolve o aparelho a quem rolou o dado. O asterisco indica desenho simultâneo no papel.
 
-Em Dicas, passe o aparelho a um adversário sem rolar o dado. Ele anuncia a categoria e lê as dicas em ordem, a pedido de quem joga. Só a pessoa da vez dá um palpite por dica. Um acerto vale 6, 5, 4, 3, 2 ou 1 casa, conforme o número de dicas usadas.
+Em Dicas, passe o aparelho a um adversário sem rolar o dado. Ele anuncia a categoria e lê as dicas em ordem, a pedido de quem joga. Ao iniciar, a primeira dica fica legível. Cada toque revela mais uma e mantém as anteriores à vista. Só a pessoa da vez dá um palpite por dica. Um acerto vale 6, 5, 4, 3, 2 ou 1 casa, conforme o número de dicas usadas.
 
 A partida tem filas próprias e progresso local independente das cartas avulsas. O relógio continua contando ao sair. Confirmem o resultado da jogada mesmo se o tempo já tiver acabado. Ao chegar à casa 40, a equipe precisa acertar o último desenho na sua vez para vencer. Os traços desenhados na tela são temporários.
 

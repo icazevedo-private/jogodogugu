@@ -15,28 +15,8 @@
     return dado();
   }
   const provaDaVez=()=>Trilha.prova(jogo.pos[jogo.vez]);
-  // Os índices desenhados no SVG começam em zero. Na partida a primeira casa é 1.
-  function marcarDestino(numero){
-    const alvo=mapa.querySelector('.alvo');
-    if(alvo && Number(alvo.dataset.numero)===numero)return;
-    alvo?.remove();
-    mapa.querySelector('.destino')?.classList.remove('destino');
-    if(!numero)return;
-    const {d,x,y,r}=casas[numero];
-    mapa.querySelector(`[data-casa="${numero-1}"]`).classList.add('destino');
-    mapa.querySelector('svg').insertAdjacentHTML('beforeend',`
-      <g class="alvo" data-numero="${numero}" aria-hidden="true" fill="none" stroke="#161a41" stroke-linejoin="round">
-        <path d="${d}" stroke-width="17"/>
-        <path d="${d}" stroke="#ffdf43" stroke-width="9"/>
-        <g transform="translate(${x} ${y}) rotate(${r})">
-          <path class="seta" d="M72 0L107 -32V-15H135V15H107V32Z" fill="#ffdf43" stroke-width="7"/>
-        </g>
-      </g>`);
-  }
-  function resultado(valor,numero){
-    const final=jogo.pos[jogo.vez]===fim;
-    const texto=final?'Último desenho':`Casa ${numero}`;
-    return `<div class="resultado">${face(valor)}<div><small>${final?'Para vencer':'Destino se acertar'}</small><b>${texto}</b></div></div>`;
+  function resultado(valor){
+    return `<div class="resultado">${face(valor)}<b>Item ${valor}</b></div>`;
   }
   const novo=()=>({versao:5,fase:'inicio',vez:0,pos:[1,1],filas:novoJogo().filas,tempo:padrao});
   let jogo,intervalo,animando=false;
@@ -65,17 +45,17 @@
   const peao=i=>`<svg viewBox="0 0 60 82" aria-hidden="true" class="peca p${i}"><ellipse cx="30" cy="70" rx="27" ry="10" fill="#101635" opacity=".4"/>
     <path d="M9 57Q16 52 20 31a16 16 0 1 1 20 0q4 21 11 26C69 80-9 80 9 57Z" fill="currentColor" stroke="#fff6d6" stroke-width="4"/>
     <path d="M36 8q16 17-3 24 2 23 10 26-6 8-34 3 14 16 41 5L37 31Q53 16 36 8" fill="#07143a" opacity=".34"/><circle cx="24" cy="14" r="5" fill="white" opacity=".78"/></svg>`;
-  function situar(i,n,juntas){
+  function situar(i,n,juntas,vez){
     const {x,y,r}=casas[n],p=$('#peao'+i);
     p.classList.toggle('juntas',juntas);
     const d=juntas?(i?33:-33):0;
     p.style.left=(x+d*Math.cos(r*Math.PI/180))/14+'%';
     p.style.top=(y+(juntas?10:0)+d*Math.sin(r*Math.PI/180))/9.8+'%';
-    p.classList.toggle('vez',jogo.vez===i&&jogo.fase!=='inicio');
+    p.classList.toggle('vez',vez===i&&jogo.fase!=='inicio');
   }
-  function placar(){
-    $('#placar').innerHTML=jogo.pos.map((n,i)=>`<div class="time ${jogo.vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===1?'Início · 1':n===fim?'Final · 40':'Casa '+n}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
-    jogo.pos.forEach((n,i)=>situar(i,n,jogo.pos[0]===jogo.pos[1]));
+  function placar(pos=jogo.pos,vez=jogo.vez){
+    $('#placar').innerHTML=pos.map((n,i)=>`<div class="time ${vez===i&&jogo.fase!=='inicio'?'ativo':''}">${peao(i)}<div><b>${times[i]}</b><small>${n===1?'Início · 1':n===fim?'Final · 40':'Casa '+n}</small></div>${jogo.abertura?face(jogo.abertura[i]):''}</div>`).join('');
+    pos.forEach((n,i)=>situar(i,n,pos[0]===pos[1],vez));
   }
   // A folha ocupa a tela inteira para mostrar o desenho sem revelar a resposta.
   const folha=$('#rascunho'), tela=$('#papel'), ctx=tela.getContext('2d');
@@ -188,16 +168,13 @@
     placar();
     let titulo='',miolo='',chamada='Vez da '+equipe(jogo.vez);
     const r=turno(), valor=jogo.sorteio??r?.dado;
-    const prova=provaDaVez(), posicao=jogo.pos[jogo.vez];
-    const final=posicao===fim;
-    const alvo=valor&&r?.deck!=='dicas'&&!final?Trilha.destino(posicao,valor):null;
-    marcarDestino(alvo);
+    const prova=provaDaVez(), final=jogo.pos[jogo.vez]===fim;
     const jogador=equipe(jogo.vez), rival=equipe(1-jogo.vez);
     const escolha=prova.k==='X'?rival:jogador;
     if(jogo.fase==='inicio'){
       chamada='Duas equipes';
       titulo='Quem começa?';
-      miolo=`<p>Separem lápis e papel para as disputas de desenho. Cada equipe joga um dado. Começa quem tirar o maior número.</p>
+      miolo=`<p>Cada equipe rola um dado.<br>Começa quem tirar o maior número.</p>
         <label>Tempo por jogada <select id="tempo">${[30,60,90,120,0].map(t=>`<option value="${t}" ${t===jogo.tempo?'selected':''}>${t?duracao(t):'Sem limite'}</option>`).join('')}</select></label>`;
       if(jogo.abertura)miolo+='<p>Empate! Joguem de novo.</p>';
       miolo+=botao('sortear','Rolar os dois dados');
@@ -206,69 +183,73 @@
       if(jogo.abertura)chamada=equipe(jogo.vez)+' começa';
       if(jogo.anterior)miolo+=`<p class="resumo">${jogo.anterior.texto}</p>`;
       if(prova.k==='I'){
-        miolo+=`<p>Sem dado. Passe o aparelho à <b>${rival}</b> para ler as dicas. Só a pessoa da vez na ${jogador} pode adivinhar.</p>`+botao('dicas','Puxar carta de Dicas');
+        miolo+=`<p>Passe o aparelho à <b>${rival}</b>.<br>Só a pessoa da vez responde.</p>`+botao('dicas','Puxar carta de Dicas');
       }else{
-        const instrucao=prova.k==='L'?'A sua equipe escolhe entre Mímica e Desenho.':
-          prova.k==='X'?'A '+rival+' escolhe a prova para a '+jogador+'.':
-          final?'O dado escolhe o item. Acertem este desenho para vencer.':
-          'O dado indica o item da carta e quantas casas vale o acerto.';
+        const instrucao=prova.k==='L'?'Escolham Mímica ou Desenho.':
+          prova.k==='X'?'A <b>'+rival+'</b> escolhe a prova.':
+          final?'Acertem o desenho para vencer.':
+          'O dado indica o item e quantas casas avançar.';
         miolo+='<p>'+instrucao+'</p>'+botao('rolar','Jogar o dado');
       }
       if(jogo.anterior)miolo+=botao('desfazer','Desfazer última jogada','simples');
     }else if(jogo.fase==='escolher'){
-      chamada=prova.nome+' · Dado '+jogo.sorteio;
+      chamada=prova.nome;
       titulo=escolha+' escolhe';
-      miolo=resultado(valor,alvo)+(prova.k==='X'
-        ? `<p>Passe o aparelho à <b>${rival}</b>. Qual prova a ${jogador} vai fazer?</p>`
-        : `<p>A ${jogador} escolhe e joga. Qual prova vocês querem fazer?</p>`);
+      miolo=resultado(valor);
+      if(prova.k==='X')miolo+=`<p>Qual prova a <b>${jogador}</b> vai fazer?</p>`;
       miolo+=botao('mimica','Mímica')+botao('desenho','Desenho','secundario');
     }else if(jogo.fase==='fim'){
       chamada='Fim de jogo';
       titulo=equipe(jogo.vez)+' venceu!';
-      miolo='<p>O último desenho foi adivinhado. Bom jogo!</p>'+botao('novo','Jogar de novo')+botao('desfazer','Desfazer última jogada','simples');
+      miolo='<p>Acertaram o último desenho!</p>'+botao('novo','Jogar de novo')+botao('desfazer','Desfazer última jogada','simples');
     }else{
       const card=cartaAtual(), dicas=r.deck==='dicas';
       const duelo=card.asteriscos?.includes(r.dado);
-      if(dicas)chamada=rival+' lê';
+      if(dicas)chamada=times[1-jogo.vez]+' lê · '+times[jogo.vez]+' responde';
       if(!aberta()){
         titulo=duelo?'':final?'Último desenho':nomes[r.deck];
-        if(prova.k==='X')miolo+=`<p>A ${rival} escolheu ${nomes[r.deck]}. <b>Devolva o aparelho à ${jogador}.</b></p>`;
-        miolo+=(dicas?'':resultado(valor,alvo))+`<p>${dicas?'Passe o aparelho à '+rival+'. Só quem lê vê a resposta. A pessoa da vez na '+jogador+' responde sozinha. Quanto menos dicas usar, mais casas avança.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
+        if(prova.k==='X')miolo+=`<p>Devolva o aparelho à <b>${jogador}</b>.</p>`;
+        if(!dicas)miolo+=resultado(valor);
+        if(dicas)miolo+='<p>Só quem lê pode ver a resposta.<br>Menos dicas valem mais casas.</p>';
+        else if(duelo)miolo+='<p>Mostre a palavra aos dois desenhistas.</p>';
+        else if(r.deck==='mimica')miolo+=`<p>Avise que a categoria é <b>${card.tipo}</b>.<br>Só você pode ver o título.</p>`;
+        else miolo+='<p>Só quem desenha pode ver a palavra.</p>';
+        miolo+=botao('revelar','Revelar carta');
       }else{
         const previa=jogo.fase==='previa';
-        chamada=dicas?rival+' lê · '+times[jogo.vez]+' responde':nomes[r.deck]+' · Item '+r.dado;
-        miolo=dicas? `<article class="segredo pistas">
-          <header>${card.tipo.toUpperCase()}</header><small>Resposta · não leia em voz alta</small>
-          <strong>${card.resposta}</strong>
-          ${previa?'':`<p><b>Dica ${r.usadas} de 6</b>${card.itens[r.usadas-1]}</p>`}
-          </article>`:frente(card,r.dado);
+        if(!dicas)chamada=nomes[r.deck]+' · Item '+r.dado;
+        miolo=frente(card,dicas?(previa?0:r.usadas):r.dado);
         if(previa){
-          if(dicas)miolo+=`<p>Anuncie apenas “${card.tipo}”. A pessoa da vez tem um palpite por dica, sem ajuda da equipe.</p>`;
+          if(dicas)miolo+=`<p>Diga só “${card.tipo}”.<br>Um palpite por dica, sem ajuda.</p>`;
           miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo · '+duracao(jogo.tempo):'Mostrar primeira dica');
           if(r.deck==='desenho'&&!duelo)miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
         }else{
           if(jogo.tempo)miolo+='<div class="ampulheta"><span id="segundos" role="timer"></span><progress aria-label="Tempo restante" id="progresso" max="'+jogo.tempo+'"></progress></div>';
           if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
-          if(dicas&&r.usadas<6)miolo+=botao('dica','Ler dica '+(r.usadas+1)+' de 6','secundario');
+          if(dicas)miolo+=r.usadas<6?botao('dica','Revelar dica '+(r.usadas+1)+' de 6','secundario'):'<button disabled class="secundario">Todas as dicas reveladas</button>';
           if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
           else miolo+=botao(String(jogo.vez),(dicas?times[jogo.vez]+' acertou':'Acertou')+(final?'':' · +'+Math.min(passos(r),fim-jogo.pos[jogo.vez])));
           miolo+=botao('errou',duelo?'Ninguém acertou':dicas?'Encerrar sem acerto':'Não acertou','secundario');
         }
       }
-      if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>As duas equipes desenham ao mesmo tempo, no papel.</span></div></div>`+miolo;
+      if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, no papel.</span></div></div>`+miolo;
     }
     painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
     if(contando()){intervalo=setInterval(tick,150);tick()}
   }
   const estrela='<svg class="sinal" role="img" aria-label="Asterisco"><use href="#asterisco"/></svg>';
   function frente(card,numero){
+    const dicas=!!card.resposta;
     const itens=card.itens.map((texto,i)=>{
-      const visivel=numero===i+1;
+      const atual=numero===i+1;
+      const visivel=atual||(dicas&&i<numero);
       const marca=card.asteriscos?.includes(i+1)?estrela:'';
-      return `<div class="linha ${visivel?'sorteada':'oculta'}" ${visivel?'':'inert aria-hidden="true"'}>
-        <b>${i+1} •</b><span>${texto.toLocaleUpperCase('pt-BR')}</span>${marca}</div>`;
+      return `<div class="linha ${atual?'sorteada':visivel?'lida':'oculta'}" ${visivel?'':'inert aria-hidden="true"'}>
+        <b>${i+1} •</b><span>${dicas?texto:texto.toLocaleUpperCase('pt-BR')}</span>${marca}</div>`;
     }).join('');
-    return `<article class="segredo frente-sorteada"><header>${card.tipo.toLocaleUpperCase('pt-BR')}</header>${itens}<footer>${card.numero}</footer></article>`;
+    const resposta=dicas?`<small>Resposta secreta</small><strong>${card.resposta}</strong>`:'';
+    return `<article class="segredo frente-sorteada${dicas?' pistas':''}">
+      <header>${card.tipo.toLocaleUpperCase('pt-BR')}</header>${resposta}${itens}<footer>${card.numero}</footer></article>`;
   }
   // Só virar ao revelar. Retomar uma partida ou pedir outra dica mantém a frente.
   function virarCarta(deck){
@@ -414,27 +395,56 @@
     salvar();
   }
   const passos=r=>r.deck==='dicas'?7-r.usadas:r.dado;
+  // A partida já está salva. Só o placar e os peões percorrem as casas intermediárias.
+  async function caminhar(i){
+    const pos=[...jogo.anterior.pos], peao=$('#peao'+i);
+    const total=jogo.pos[i]-pos[i];
+    animando=true;
+    raiz.inert=true;
+    try{
+      painel.innerHTML=`<div class="chamada">${equipe(i)} acertou!</div><h3>+${total} ${total===1?'casa':'casas'}</h3>`;
+      placar(pos,i);
+      window.scrollTo(0,0);
+      // Dar tempo de ver a origem depois que a carta sai da tela.
+      await new Promise(ok=>setTimeout(ok,240));
+      while(pos[i]<jogo.pos[i]&&!raiz.hidden&&!reduce.matches){
+        const {left,top}=peao.style;
+        const {width,transform}=getComputedStyle(peao);
+        pos[i]++;
+        placar(pos,i);
+        const pouso={left:peao.style.left,top:peao.style.top,offset:.8};
+        await peao.animate([
+          {left,top,width,transform},
+          {transform:'translate(-50%,-115%) scale(1.12) rotate(6deg)',offset:.38},
+          {...pouso,transform:'translate(-50%,-63%) scale(1.05,.91)'},
+          {left:pouso.left,top:pouso.top}
+        ],{duration:310,easing:'ease-in-out'}).finished;
+      }
+    }finally{
+      raiz.inert=false;
+      animando=false;
+      if(!raiz.hidden)pintar();
+    }
+  }
   function resolver(ganhou){
     const r=turno(), passo=passos(r);
     const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:Trilha.destino(n,passo);
     const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
-    const detalhe=ganhou<0?'Os peões permanecem no lugar.':vence?'O último desenho encerra a partida.':equipe(ganhou)+' vai para '+(destino===fim?'o último desenho.':'a casa '+destino+' · '+casas[destino].nome+'.');
+    const detalhe=ganhou<0?'Ninguém avança.':vence?'Este acerto vale a vitória.':`O peão avança ${destino-n} ${destino-n===1?'casa':'casas'}.`;
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{
       jogo.anterior={pos:[...jogo.pos],vez:jogo.vez,rodada:r,texto};
       jogo.fase=vence?'fim':'vez';
       jogo.vez=vence?ganhou:1-jogo.vez;
       if(ganhou>=0)jogo.pos[ganhou]=destino;
       jogo.rodada=null;
-      atualizar();
-      if(!raiz.hidden&&!reduce.matches&&ganhou>=0){
-        animando=true;
-        raiz.inert=true;
-        for(let j=n;j<=destino;j++){
-          situar(ganhou,j,j===jogo.pos[1-ganhou]);
-          await new Promise(ok=>setTimeout(ok,170));
-        }
-        raiz.inert=false;animando=false;
+      salvar();
+      clearInterval(intervalo);
+      if(!raiz.hidden&&!reduce.matches&&destino>n){
+        await caminhar(ganhou);
+      }else if(!raiz.hidden){
+        pintar();
+        window.scrollTo(0,0);
         if(vence)celebrar(painel.getBoundingClientRect());
       }
     });
@@ -476,7 +486,11 @@
       if(a==='iniciar-papel')desenhar();
     }else if(a==='papel')desenhar();
     else if(a==='dica'){
-      if(turno().usadas<6&&(!jogo.tempo||Date.now()<turno().limite)){turno().usadas++;atualizar()}
+      if(turno().usadas<6&&(!jogo.tempo||Date.now()<turno().limite)){
+        turno().usadas++;
+        atualizar();
+        painel.querySelector('[data-acao="dica"]')?.focus({preventScroll:true});
+      }
     }else if(jogo.fase==='jogando'&&['0','1','errou'].includes(a))resolver(a==='errou'?-1:Number(a));
   };
   document.addEventListener('visibilitychange',()=>{
