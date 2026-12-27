@@ -58,14 +58,17 @@ assert.equal(app.match(/class="abrir-regras"/g).length,1);
 assert(!app.includes('b62c743b1c2e.html'));
 console.log('40 casas na ordem da foto, tabuleiro compartilhado e um único acesso ao manual.');
 
-for(let pos=0;pos<=40;pos++)for(let dado=1;dado<=6;dado++){
-  const prova=trilha.prova(pos,dado);
-  assert.equal(prova.numero,Math.min(40,pos+dado));
-  const casa=trilha.casas[prova.numero-1];
+for(let pos=0;pos<=40;pos++){
+  const prova=trilha.prova(pos);
+  const casa=trilha.casas[Math.max(1,pos)-1];
   assert.equal(prova.k,casa.k);
   assert.equal(prova.deck,({M:'mimica',D:'desenho',I:'dicas'})[casa.k]);
+  for(let dado=1;dado<=6;dado++)assert.equal(trilha.destino(pos,dado),Math.min(40,pos+dado));
 }
-assert.equal(trilha.prova(0,2).deck,'desenho');
-assert.equal(trilha.prova(8,2).k,'L');
-assert.equal(trilha.prova(9,2).k,'X');
-console.log('A prova segue a casa destacada nas 246 combinações de posição e dado.');
+assert.equal(trilha.prova(0).deck,'mimica');
+assert.equal(trilha.prova(trilha.destino(0,2)).deck,'desenho');
+assert.equal(trilha.prova(9).deck,'dicas');
+assert.equal(trilha.prova(10).k,'L');
+assert.equal(trilha.prova(11).k,'X');
+assert.equal(trilha.prova(40).deck,'desenho');
+console.log('Prova pela casa atual e avanço pelo dado, da largada ao desenho final.');

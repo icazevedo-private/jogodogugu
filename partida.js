@@ -14,7 +14,7 @@
     queueMicrotask(()=>raiz.querySelectorAll('.dado').forEach(el=>el.classList.add('rolando')));
     return dado();
   }
-  const provaDaVez=valor=>Trilha.prova(jogo.pos[jogo.vez],valor);
+  const provaDaVez=()=>Trilha.prova(jogo.pos[jogo.vez]);
   // Os índices desenhados no SVG começam em zero. Na partida o zero é a largada.
   function marcarDestino(numero){
     const alvo=mapa.querySelector('.alvo');
@@ -34,10 +34,11 @@
       </g>`);
   }
   function resultado(valor,numero){
-    const texto=numero===fim?'Último desenho':`Casa ${numero} · ${casas[numero].nome}`;
-    return `<div class="resultado">${face(valor)}<div><small>${numero===fim?'Para vencer':'Prova da vez'}</small><b>${texto}</b></div></div>`;
+    const final=jogo.pos[jogo.vez]===fim;
+    const texto=final?'Último desenho':`Casa ${numero}`;
+    return `<div class="resultado">${face(valor)}<div><small>${final?'Para vencer':'Destino se acertar'}</small><b>${texto}</b></div></div>`;
   }
-  const novo=()=>({versao:3,fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:padrao});
+  const novo=()=>({versao:4,fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:padrao});
   let jogo,intervalo,animando=false;
   try {
     const antigo=JSON.parse(localStorage.getItem(chave));
@@ -185,11 +186,12 @@
     placar();
     let titulo='',miolo='',chamada='Vez da '+equipe(jogo.vez);
     const r=turno(), valor=jogo.sorteio??r?.dado;
-    const prova=valor&&!r?.anteriorAoAjuste?provaDaVez(valor):null;
-    const alvo=prova?.numero, final=alvo===fim;
+    const prova=provaDaVez(), posicao=jogo.pos[jogo.vez];
+    const final=posicao===fim;
+    const alvo=valor&&r?.deck!=='dicas'&&!final?Trilha.destino(posicao,valor):null;
     marcarDestino(alvo);
     const jogador=equipe(jogo.vez), rival=equipe(1-jogo.vez);
-    const escolha=prova?.k==='X'?rival:jogador;
+    const escolha=prova.k==='X'?rival:jogador;
     if(jogo.fase==='inicio'){
       chamada='Duas equipes';
       titulo='Quem começa?';
@@ -198,15 +200,24 @@
       if(jogo.abertura)miolo+='<p>Empate! Joguem de novo.</p>';
       miolo+=botao('sortear','Rolar os dois dados');
     }else if(jogo.fase==='vez'){
-      titulo=jogo.pos[jogo.vez]===0?'Largada':'Próxima jogada';
+      titulo=final?'Último desenho':prova.nome;
       if(jogo.abertura)chamada=equipe(jogo.vez)+' começa';
       if(jogo.anterior)miolo+=`<p class="resumo">${jogo.anterior.texto}</p>`;
-      miolo+='<p>A casa destacada define a prova. Em Mímica e Desenho, o dado também indica o item da carta.</p>'+botao('rolar','Jogar o dado');
+      if(prova.k==='I'){
+        miolo+=`<p>Sem dado. Passe o aparelho à <b>${rival}</b> para ler as dicas. Só a pessoa da vez na ${jogador} pode adivinhar.</p>`+botao('dicas','Puxar carta de Dicas');
+      }else{
+        const instrucao=prova.k==='L'?'A sua equipe escolhe entre Mímica e Desenho.':
+          prova.k==='X'?'A '+rival+' escolhe a prova para a '+jogador+'.':
+          final?'O dado escolhe o item. Acertem este desenho para vencer.':
+          posicao===0?'A partida começa com Mímica. O dado indica o item e quantas casas vale o acerto.':
+          'O dado indica o item da carta e quantas casas vale o acerto.';
+        miolo+='<p>'+instrucao+'</p>'+botao('rolar','Jogar o dado');
+      }
       if(jogo.anterior)miolo+=botao('desfazer','Desfazer última jogada','simples');
     }else if(jogo.fase==='escolher'){
       chamada=prova.nome+' · Dado '+jogo.sorteio;
       titulo=escolha+' escolhe';
-      miolo=resultado(valor,alvo)+(prova?.k==='X'
+      miolo=resultado(valor,alvo)+(prova.k==='X'
         ? `<p>Passe o aparelho à <b>${rival}</b>. Qual prova a ${jogador} vai fazer?</p>`
         : `<p>A ${jogador} escolhe e joga. Qual prova vocês querem fazer?</p>`);
       miolo+=botao('mimica','Mímica')+botao('desenho','Desenho','secundario');
@@ -220,8 +231,8 @@
       if(dicas)chamada=rival+' lê';
       if(!aberta()){
         titulo=duelo?'':final?'Último desenho':nomes[r.deck];
-        if(prova?.k==='X')miolo+=`<p>A ${rival} escolheu ${nomes[r.deck]}. <b>Devolva o aparelho à ${jogador}.</b></p>`;
-        miolo+=(alvo?resultado(valor,alvo):'')+`<p>${dicas?'Passe o aparelho à '+rival+'. Só quem lê vê a resposta. A pessoa da vez na '+jogador+' responde sozinha. Quanto menos dicas usar, mais casas avança.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
+        if(prova.k==='X')miolo+=`<p>A ${rival} escolheu ${nomes[r.deck]}. <b>Devolva o aparelho à ${jogador}.</b></p>`;
+        miolo+=(dicas?'':resultado(valor,alvo))+`<p>${dicas?'Passe o aparelho à '+rival+'. Só quem lê vê a resposta. A pessoa da vez na '+jogador+' responde sozinha. Quanto menos dicas usar, mais casas avança.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
       }else{
         const previa=jogo.fase==='previa';
         chamada=dicas?rival+' lê · '+times[jogo.vez]+' responde':nomes[r.deck]+' · Item '+r.dado;
@@ -370,7 +381,7 @@
     }
   }
   function definirProva(valor,escolhida){
-    const deck=provaDaVez(valor).deck??escolhida;
+    const deck=provaDaVez().deck??escolhida;
     jogo.abertura=null;
     jogo.anterior=null;
     jogo.rodada=null;
@@ -382,32 +393,30 @@
     zerarQuadro();
     let fila=jogo.filas[deck];
     if(!fila.length)fila=jogo.filas[deck]=embaralhar(baralhos[deck]);
-    jogo.rodada={deck,i:fila.pop(),dado:valor,usadas:1};
+    jogo.rodada={deck,i:fila.pop(),dado:deck==='dicas'?null:valor,usadas:1};
     delete jogo.sorteio;
     jogo.fase='preparar';
   }
   function migrarRodada(){
-    if(jogo.versao>=3)return;
-    const r=turno();
-    if(jogo.fase==='preparar'&&r?.dado){
-      // Devolver a carta ainda fechada e reaplicar o mesmo dado, sem nova rolagem.
-      jogo.filas[r.deck].push(r.i);
-      definirProva(r.dado);
-    }else if(jogo.fase==='escolher'){
-      definirProva(jogo.sorteio);
-    }else if(r){
-      // Respeitar uma carta já revelada e a ampulheta em curso.
-      r.anteriorAoAjuste=true;
+    if(jogo.versao>=4)return;
+    // A v3 selecionava pela casa de destino. Só recalcular antes de revelar.
+    if(jogo.versao===3){
+      const r=turno();
+      if(jogo.fase==='preparar'&&r?.dado){
+        jogo.filas[r.deck].push(r.i);
+        definirProva(r.dado);
+      }else if(jogo.fase==='escolher'){
+        definirProva(jogo.sorteio);
+      }
     }
-    if(jogo.anterior?.rodada)jogo.anterior.rodada.anteriorAoAjuste=true;
-    jogo.versao=3;
+    jogo.versao=4;
     salvar();
   }
   const passos=r=>r.deck==='dicas'?7-r.usadas:r.dado;
   function resolver(ganhou){
     const r=turno(), passo=passos(r);
-    const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:Trilha.prova(n,passo).numero;
-    const vence=ganhou>=0&&destino===fim&&r.deck==='desenho';
+    const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:Trilha.destino(n,passo);
+    const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
     const detalhe=ganhou<0?'Os peões permanecem no lugar.':vence?'O último desenho encerra a partida.':equipe(ganhou)+' vai para '+(destino===fim?'o último desenho.':'a casa '+destino+' · '+casas[destino].nome+'.');
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{
@@ -445,8 +454,8 @@
         Object.assign(jogo,{pos,vez,rodada,anterior:null,fase:'preparar'});
         zerarQuadro();rodada.usadas=1;delete rodada.limite;delete rodada.avisada;atualizar();
       });
-    }else if(a==='rolar'&&jogo.fase==='vez'){
-      definirProva(rolarDado());
+    }else if(jogo.fase==='vez'&&(a==='rolar'||a==='dicas')){
+      definirProva(provaDaVez().k==='I'?null:rolarDado());
       atualizar();
     }else if(jogo.fase==='escolher'&&(a==='mimica'||a==='desenho')){
       definirProva(jogo.sorteio,a);

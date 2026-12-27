@@ -103,12 +103,11 @@ const Trilha = (() => {
       ${legenda()}${marca()}
     </svg>`;
   }
-  // Largada = 0. O mesmo resultado define a marcação e a prova no app.
-  function prova(posicao,dado){
-    const numero=Math.min(casas.length,posicao+dado);
-    const {k,nome}=casas[numero-1];
-    const deck={M:'mimica',D:'desenho',I:'dicas'}[k];
-    return {numero,k,nome,deck};
+  // Na largada, a primeira prova é a do Início. O dado só altera o destino.
+  function prova(posicao){
+    const {k,nome}=casas[Math.max(1,posicao)-1];
+    return {k,nome,deck:({M:'mimica',D:'desenho',I:'dicas'})[k]};
   }
-  return {casas,svg,prova};
+  const destino=(posicao,passos)=>Math.min(casas.length,posicao+passos);
+  return {casas,svg,prova,destino};
 })();
