@@ -31,6 +31,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jogo do Gugu">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="bevan.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="mesa.css">
 <script defer src="cartas.js"></script>
 <script defer src="mesa.js"></script>
@@ -39,6 +42,14 @@
 <script defer src="partida.js"></script>
 </head>
 <body>
+<script>
+  // Escolher a tela antes da primeira pintura, inclusive ao abrir o PWA offline.
+  const chaveMesa='jogodogugu:mesa:1';
+  if(location.hash==='#tabuleiro')document.body.classList.add('com-tabuleiro');
+  else try{
+    if(JSON.parse(localStorage.getItem(chaveMesa))?.aberta)document.body.classList.add('retomando');
+  }catch{}
+</script>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
 <path id="gu" d="M67 15A33 33 0 1 0 77 40H47M106 8V42C106 83 170 83 170 42V8"/>
@@ -65,7 +76,11 @@
 <use href="#gugu" stroke="url(#ouro)" stroke-width="19"/>
 </g></svg></h1>
 <h2><span>Escolha um baralho</span></h2>
-<div id="pilhas"></div>
+<div id="pilhas">
+  <button class="deck mimica" disabled aria-label="Mímica"><span class="stack"></span><span class="quant"></span></button>
+  <button class="deck desenho" disabled aria-label="Desenho"><span class="stack"></span><span class="quant"></span></button>
+  <button class="deck dicas" disabled aria-label="Dicas"><span class="stack"></span><span class="quant"></span></button>
+</div>
 <div class="controles">
 <button id="ultima"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>Última carta</button>
 <button id="misturar"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Reembaralhar</button>
@@ -73,7 +88,7 @@
 <div class="apoio">
 <a href="#tabuleiro" id="jogar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M7 7h.1M17 17h.1M12 12h.1M7 17h.1M17 7h.1" stroke-width="3"/></svg>Tabuleiro</a>
 <button class="abrir-regras" aria-controls="regras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#livro"/></svg>Regras</button>
-<button id="instalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Instalar app</button>
+<button id="instalar" aria-label="Instalar app" title="Instalar app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Instalar app</span></button>
 </div>
 </section>
 <section id="leitura" hidden aria-label="Carta aberta">

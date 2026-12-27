@@ -49,8 +49,13 @@
     const {x,y,r}=casas[n],p=$('#peao'+i);
     p.classList.toggle('juntas',juntas);
     const d=juntas?(i?33:-33):0;
-    p.style.left=(x+d*Math.cos(r*Math.PI/180))/14+'%';
-    p.style.top=(y+(juntas?10:0)+d*Math.sin(r*Math.PI/180))/9.8+'%';
+    // A trilha usa coordenadas de 1400 × 980. Cada 14 unidades valem 1% da largura.
+    const px=x+d*Math.cos(r*Math.PI/180), py=y+(juntas?10:0)+d*Math.sin(r*Math.PI/180);
+    if(CSS.supports('translate','1cqw 1cqw'))p.style.translate=px/14+'cqw '+py/14+'cqw';
+    else{
+      p.style.left=px/14+'%';
+      p.style.top=py/9.8+'%';
+    }
     p.classList.toggle('vez',vez===i&&jogo.fase!=='inicio');
   }
   function placar(pos=jogo.pos,vez=jogo.vez){
@@ -422,17 +427,23 @@
       // Dar tempo de ver a origem depois que a carta sai da tela.
       await new Promise(ok=>setTimeout(ok,240));
       while(pos[i]<jogo.pos[i]&&!raiz.hidden&&!reduce.matches){
-        const {left,top}=peao.style;
-        const {width,transform}=getComputedStyle(peao);
+        const antes=peao.getBoundingClientRect();
         pos[i]++;
         placar(pos,i);
-        const pouso={left:peao.style.left,top:peao.style.top,offset:.8};
+        // Posicione uma vez na casa de destino. Anime só a transformação,
+        // inclusive quando os peões dividem a casa e mudam de tamanho.
+        const depois=peao.getBoundingClientRect();
+        if(!depois.width)break;
+        const dx=antes.left-depois.left+(antes.width-depois.width)/2;
+        const dy=antes.top-depois.top+(antes.height-depois.height)/2;
+        const base=getComputedStyle(peao).transform;
+        const deslocar=f=>`translate(${dx*f}px,${dy*f}px) ${base}`;
         tocarPulo();
         await peao.animate([
-          {left,top,width,transform},
-          {transform:'translate(-50%,-115%) scale(1.12) rotate(6deg)',offset:.38},
-          {...pouso,transform:'translate(-50%,-63%) scale(1.05,.91)'},
-          {left:pouso.left,top:pouso.top}
+          {transform:deslocar(1)+` scale(${antes.width/depois.width})`},
+          {transform:deslocar(.53)+' translateY(-45%) scale(1.12) rotate(6deg)',offset:.38},
+          {transform:base+' translateY(7%) scale(1.05,.91)',offset:.8},
+          {transform:base}
         ],{duration:310,easing:'ease-in-out'}).finished;
       }
     }finally{

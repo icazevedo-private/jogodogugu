@@ -6,21 +6,22 @@
 @media(max-width:400px){.apoio button,#jogar{padding:0 8px;gap:5px}}
 @media(max-width:354px){.apoio button,#jogar{padding:0 6px;font-size:12px;gap:4px}}
 .com-tabuleiro #mesa,.com-tabuleiro #leitura{display:none}
-.com-tabuleiro main{padding:max(15px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
+.com-tabuleiro main{justify-content:flex-start;padding:max(clamp(12px,50svh - 360px,6svh),env(safe-area-inset-top)) 0 max(18px,env(safe-area-inset-bottom))}
 .com-tabuleiro .moldura{opacity:.4}
 #partida{width:min(92vw,1480px,calc(120svh + 360px));font:500 16px/1.45 system-ui}
 #partida nav{width:100%;display:flex;justify-content:space-between;align-items:center;margin:0 auto 14px;padding-inline:6px}
 #partida nav button{font:500 14px system-ui;color:#fff1cf;min-height:44px}
-#arena{display:grid;width:100%;grid-template-columns:minmax(0,1fr) clamp(318px,28vw,400px);gap:clamp(22px,3vw,52px);align-items:center}
-#jogo{min-width:0;position:relative}
-#mapa{display:block;width:100%;position:relative;box-shadow:0 2px #cca471,0 5px #382740,0 15px 35px #090d288a;cursor:zoom-in;border-radius:5px}
+#arena{display:grid;width:100%;grid-template-columns:minmax(0,1fr) clamp(318px,28vw,400px);gap:clamp(22px,3vw,52px);align-items:start}
+/* O mapa mantém seu espaço quando é levado para a lupa. */
+#jogo{min-width:0;position:relative;aspect-ratio:10/7;width:100%}
+#mapa{container-type:inline-size;display:block;width:100%;position:relative;box-shadow:0 2px #cca471,0 5px #382740,0 15px 35px #090d288a;cursor:zoom-in;border-radius:5px}
 #mapa>svg{width:100%;height:auto;display:block;border-radius:5px;fill:initial;stroke:none}
 #lupa{padding:0;width:98vw;max-width:none;max-height:94dvh;color:white;background:#192447;overscroll-behavior:contain}
 #lupa form{display:flex;justify-content:end;padding:5px 10px}
 #lupa button:not(#mapa){height:40px;border-color:#ffeaadab}
 #ampliado{overflow:auto;max-height:calc(94dvh - 50px)}
 #ampliado #mapa{width:max(100%,1120px);min-height:0;cursor:zoom-out;border:none;padding:0;height:auto}
-#mapa .peao{position:absolute;width:4.9%;pointer-events:none;transform:translate(-50%,-70%);filter:drop-shadow(0 2px 2px #11153d);}
+#mapa .peao{position:absolute;left:0;top:0;width:4.9%;pointer-events:none;transform:translate(-50%,-70%);filter:drop-shadow(0 2px 2px #11153d);}
 .peca{display:block;width:30px;height:auto;stroke:none;fill:initial}
 #mapa .peca{width:100%;height:auto;stroke:none}
 .p0{color:#ee433c}.p1{color:#1077e3}
@@ -29,13 +30,13 @@
 #painel{min-width:0;text-align:center}
 #placar,.duelo{display:flex;gap:10px}
 .time{display:flex;flex:1;align-items:center;gap:9px;background:#10193985;border:1px solid #c6c8ef45;padding:11px 10px;border-radius:14px;text-align:left}
-.time b{font:900 19px Slab;color:#ffedc4}
-.time small{display:block;font:500 13px system-ui;color:#ebedf9}
+.time b{font:900 19px/1.3 Slab;color:#ffedc4}
+.time small{display:block;white-space:nowrap;font:500 13px system-ui;color:#ebedf9}
 .time.ativo{border-color:#ffcf77;box-shadow:inset 0 0 0 1px #ffcf77}
-#turno{padding:clamp(18px,3.5vh,38px) 0 0}
+#turno{padding:clamp(18px,3.5svh,38px) 0 0}
 .chamada{font:900 14px/1.4 Slab;letter-spacing:.09em;text-transform:uppercase;color:#ffd78e}
 .chamada:before,.chamada:after{content:'✦';padding:0 8px;font-size:11px}
-#turno h3{margin:6px 0 12px;font:clamp(25px,2.1vw,34px)/1.15 Bevan,serif;text-wrap:balance;color:#fff1cf}
+#turno h3{margin:6px 0 12px;font:clamp(25px,2.1vw,34px)/1.15 Bevan,BevanReserva,serif;text-wrap:balance;color:#fff1cf}
 #turno p{margin:12px auto;font-size:clamp(18px,2vw,20px);line-height:1.35;text-wrap:balance;color:#fff6e2}
 #turno label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;margin:15px 0 6px}
 #tempo{font:inherit;color:#fff1cf;background:#1e2a51;color-scheme:dark;padding:9px;border:1px solid #ffdfa285;border-radius:9px}
@@ -51,25 +52,35 @@
 #turno button:disabled{opacity:.5}
 .segredo{background:linear-gradient(#fff0ccde,#f9dfaad9),url(grao.svg);box-shadow:0 3px #b99768,0 9px 16px #11163557;border-radius:10px;padding:19px;margin:16px 0;color:#312719}
 .segredo strong{font:900 clamp(22px,2.2vw,28px)/1.23 Slab;text-wrap:balance;overflow-wrap:anywhere}
-.ampulheta{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#ffe3ad;font:900 17px Slab}
+.ampulheta{min-height:34px;padding-inline:12px;display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#ffe3ad;font:900 17px Slab}
+#segundos{min-width:4.5ch;text-align:left;font-variant-numeric:tabular-nums}
 #progresso{height:9px;flex:1;width:0;accent-color:#ffcb64;border:0;border-radius:8px;background:#111933;overflow:hidden}
 #progresso::-webkit-progress-bar{background:#111933}
 #progresso::-webkit-progress-value{background:#ffcb64}
 .dado{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#ffefd1;width:58px;aspect-ratio:1;margin:15px auto;border-radius:19%;box-shadow:0 3px #c79d68,1px 6px 7px #0a102955;padding:7px;}
-.time .dado{width:36px;margin:0 0 0 auto;padding:4px}
+.time .dado{width:36px;flex:none;margin:0 0 0 auto;padding:4px}
+/* O sorteio precisa caber sem quebrar a linha de posição das equipes. */
+#placar{container-type:inline-size}
+@container (max-width:335px){
+ .time{gap:5px;padding-inline:7px}
+ .time .peca{width:23px}
+ .time .dado{width:32px}
+}
 .pinta{background:#192955;border-radius:50%;margin:13%}
 @keyframes rolar{from{transform:rotate(-140deg) scale(.4)}65%{transform:rotate(10deg) scale(1.1)}}
 @media(max-width:875px) and (orientation:portrait),(max-width:630px){
  #partida{width:min(94vw,610px)}
- #arena{display:flex;flex-direction:column;gap:18px}
+ #arena{display:flex;flex-direction:column;align-items:center;gap:0}
+ #painel{display:contents}
+ #placar,#turno{width:min(95%,430px)}
+ #placar{order:-1}
  #partida nav{margin:0 auto 6px;padding-inline:9px}
- #painel{width:min(95%,430px)}
- #jogo{width:min(100%,60svh)}
+ #jogo{width:min(100%,60svh);margin-top:16px}
  #turno{padding-top:16px}
  #turno h3{margin:3px 0 8px}
  #turno p{margin:9px auto}
  .time{padding:8px 10px}
- .com-tabuleiro main{padding-top:max(6px,env(safe-area-inset-top));justify-content:flex-start}
+ .com-tabuleiro main{padding-top:max(clamp(6px,15svh - 101px,36px),env(safe-area-inset-top))}
 }
 @media(max-height:540px) and (min-width:631px){
  #partida{width:95vw}
@@ -98,19 +109,13 @@
 #tempo-folha{font:900 15px Slab;text-align:center}
 #papel{display:block;width:100%;flex:1;min-height:0;touch-action:none;cursor:crosshair}
 body:has(#rascunho[open],#lupa[open]){overflow:hidden}
-@media(orientation:portrait) and (min-height:740px){
- .com-tabuleiro main{padding-top:max(min(6svh,54px),env(safe-area-inset-top))}
- #partida nav{margin-bottom:14px}
- #arena{gap:clamp(18px,3.2svh,32px)}
- #turno{padding-top:clamp(18px,3svh,30px)}
+@media(min-height:740px) and (max-width:875px) and (orientation:portrait){
+ #partida nav{margin-bottom:12px}
+ #jogo{margin-top:clamp(16px,2.6svh,28px)}
+ #turno{padding-top:clamp(18px,2.6svh,28px)}
 }
 @media(max-height:540px) and (orientation:landscape){#jogar{margin-top:0}}
 @media(max-width:875px) and (orientation:portrait),(max-width:630px){
- .com-tabuleiro main:has(.segredo){padding-top:max(6px,env(safe-area-inset-top))}
- #partida:has(.segredo) nav{margin-bottom:6px}
- #partida:has(.segredo) #arena{gap:15px}
- #partida:has(.segredo) #jogo{width:min(100%,calc(105svh - 575px));min-width:46%}
- #partida:has(.segredo) #turno{padding-top:14px}
  #turno .segredo{margin:10px 0;padding:14px}
  #turno .ampulheta{margin:12px 0}
 }
@@ -149,7 +154,7 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
   #turno .disputa .sinal{animation:destaque .55s ease-out}
   @keyframes destaque{from{transform:scale(.6) rotate(-70deg)}65%{transform:scale(1.15) rotate(10deg)}}
 }
-.ampulheta.esgotado{color:#ffceab;background:#792d32;border-radius:9px;padding:6px 12px;justify-content:center}
+.ampulheta.esgotado{color:#ffceab;background:#792d32;border-radius:9px}
 .esgotado progress,#tempo-folha:empty{display:none}
 @media(max-width:600px){
   #rascunho>div{display:grid;grid-template-columns:1.2fr 1.1fr .85fr;padding:6px}
@@ -158,10 +163,7 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
 }
 @media(max-width:875px) and (orientation:portrait),(max-width:630px){
   #partida:has(.frente-sorteada) #jogo{display:none}
-  #partida:has(.disputa) #jogo{width:min(100%,calc(118svh - 710px));min-width:35%}
-  #partida:has(.disputa) #turno{padding-top:10px}
   #turno:has(.frente-sorteada) button{margin-top:9px}
-  .com-tabuleiro main:has(.frente-sorteada){justify-content:safe center}
 }
 
 #turno .resultado{display:flex;align-items:center;justify-content:center;gap:17px;text-align:left;margin:15px auto}
@@ -176,4 +178,5 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
 
 #partida #teste-som{display:inline-flex;gap:5px;align-items:center;color:#ffdfaa}
 #teste-som svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+@media(min-width:876px){#partida nav{padding-inline:max(6px,68px - 4vw)}}
 @media(max-width:375px){#partida nav button,#partida nav a{font-size:12px}#partida nav{padding-inline:3px}}

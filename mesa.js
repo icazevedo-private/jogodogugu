@@ -2,7 +2,6 @@
 const $ = s => document.querySelector(s);
 const nomes = {mimica:'Mímica', desenho:'Desenho', dicas:'Dicas'};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const key = 'jogodogugu:mesa:1';
 const mesa = $('#mesa'), leitura = $('#leitura'), carta = $('#carta');
 const trilho = $('#trilho'), puxador = $('#puxador'), dialog = $('dialog');
 let estado, ocupado = false, origem, acao, timer, toque, bloqueiaClick = false;
@@ -12,7 +11,7 @@ function aviso(txt) {
   timer = setTimeout(() => $('#aviso').textContent = '', 2700);
 }
 function guardar() {
-  try { localStorage.setItem(key,JSON.stringify(estado)); }
+  try { localStorage.setItem(chaveMesa,JSON.stringify(estado)); }
   catch { aviso('O progresso só ficará salvo nesta aba.'); }
 }
 function embaralhar(deck) {
@@ -28,7 +27,7 @@ function novoJogo() {
 }
 function recuperar() {
   try {
-    const s = JSON.parse(localStorage.getItem(key));
+    const s = JSON.parse(localStorage.getItem(chaveMesa));
     if (s && Object.keys(nomes).every(k=>Array.isArray(s.filas[k]) &&
       s.filas[k].every(i=>baralhos[k][i]) && new Set(s.filas[k]).size===s.filas[k].length) &&
       (!s.ultima || baralhos[s.ultima.k][s.ultima.i]) && (!s.aberta || s.ultima)) return s;
@@ -66,12 +65,11 @@ function verso(k,id) {
   </svg></span>`;
 }
 for(const k in nomes) {
-  const b=document.createElement('button');
-  b.className='deck '+k;
+  const b=$('#pilhas .'+k);
   b.dataset.k=k;
-  b.innerHTML='<span class="stack">'+verso(k,k)+'</span><span class="quant"><svg aria-hidden="true"><use href="#pilha"/></svg><span></span></span>';
+  b.querySelector('.stack').innerHTML=verso(k,k);
+  b.querySelector('.quant').innerHTML='<svg aria-hidden="true"><use href="#pilha"/></svg><span></span>';
   b.onclick=()=>abrir(k,b);
-  $('#pilhas').append(b);
 }
 function contagem(){
   document.querySelectorAll('.deck').forEach(b=>{
@@ -218,6 +216,7 @@ document.fonts.ready.then(ajustar);
 estado=recuperar();
 contagem();
 if(estado.aberta)mostrar(estado.aberta==='rever');
+document.body.classList.remove('retomando');
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Sem cache offline nesta sessão.'));
 
 // No iOS, o Safari não compartilha o armazenamento do app da Tela de Início.
