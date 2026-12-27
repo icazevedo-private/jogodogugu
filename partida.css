@@ -55,7 +55,7 @@
 #progresso{height:9px;flex:1;width:0;accent-color:#ffcb64;border:0;border-radius:8px;background:#111933;overflow:hidden}
 #progresso::-webkit-progress-bar{background:#111933}
 #progresso::-webkit-progress-value{background:#ffcb64}
-.dado{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#ffefd1;width:58px;aspect-ratio:1;margin:15px auto;border-radius:19%;box-shadow:0 3px #c79d68,1px 6px 7px #0a102955;padding:7px;animation:rolar .42s ease-out}
+.dado{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#ffefd1;width:58px;aspect-ratio:1;margin:15px auto;border-radius:19%;box-shadow:0 3px #c79d68,1px 6px 7px #0a102955;padding:7px;}
 .time .dado{width:36px;margin:0 0 0 auto;padding:4px}
 .pinta{background:#192955;border-radius:50%;margin:13%}
 @keyframes rolar{from{transform:rotate(-140deg) scale(.4)}65%{transform:rotate(10deg) scale(1.1)}}
@@ -157,3 +157,19 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
   #turno:has(.frente-sorteada) button{margin-top:9px}
   .com-tabuleiro main:has(.frente-sorteada){justify-content:safe center}
 }
+
+/* A marcação usa o mesmo contorno da casa, inclusive nas curvas. */
+#mapa .destino>path{fill:#fff4a4}
+#mapa .alvo{pointer-events:none}
+#turno .resultado{display:flex;align-items:center;justify-content:center;gap:17px;text-align:left;margin:15px auto}
+#turno .resultado .dado{margin:0;flex:none}
+.resultado small{display:block;font:600 14px system-ui;color:#ffebcb}
+.resultado b{display:block;font:900 19px Slab;color:#ffda81}
+@media(prefers-reduced-motion:no-preference){
+  .alvo .seta{animation:apontar .55s ease-in-out 3}
+  @keyframes apontar{50%{transform:translateX(18px)}}
+  .dado.rolando{animation:rolar .72s ease-out}
+}
+#turno .virando{position:relative;transform-style:preserve-3d}
+#turno .virando .back,#turno .virando .segredo{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#turno .virando .back{position:absolute;inset:0;margin:auto;width:auto;height:100%;transform:rotateY(180deg);transition:none}

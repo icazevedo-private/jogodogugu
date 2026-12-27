@@ -1,7 +1,7 @@
-const cacheName='jogodogugu-10';
+const cacheName='jogodogugu-11';
 const arquivos=[
   './','./index.html','./cartas.js','./mesa.js','./mesa.css',
-  './partida.css','./partida.js','./trilha.js','./estudio.jpg',
+  './partida.css','./partida.js','./trilha.js','./estudio.jpg','./dados.mp3',
   './grao.svg','./fibras.svg','./bevan.woff','./regular.woff','./bold.woff',
   './manifest.webmanifest','./icone.svg','./favicon.ico','./apple-touch-icon.png',
   './icon-192.png','./icon-512.png','./maskable-512.png'

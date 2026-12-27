@@ -9,6 +9,34 @@
   const times=['Coral','Azul'];
   const equipe=i=>'Equipe '+times[i];
   const dado=()=>1+Math.floor(Math.random()*6);
+  function rolarDado(){
+    tocarDados();
+    queueMicrotask(()=>raiz.querySelectorAll('.dado').forEach(el=>el.classList.add('rolando')));
+    return dado();
+  }
+  const destinoDe=(time,passo)=>Math.min(fim,jogo.pos[time]+passo);
+  // Os índices desenhados no SVG começam em zero. Na partida o zero é a largada.
+  function marcarDestino(numero){
+    const alvo=mapa.querySelector('.alvo');
+    if(alvo && Number(alvo.dataset.numero)===numero)return;
+    alvo?.remove();
+    mapa.querySelector('.destino')?.classList.remove('destino');
+    if(!numero)return;
+    const {d,x,y,r}=casas[numero];
+    mapa.querySelector(`[data-casa="${numero-1}"]`).classList.add('destino');
+    mapa.querySelector('svg').insertAdjacentHTML('beforeend',`
+      <g class="alvo" data-numero="${numero}" aria-hidden="true" fill="none" stroke="#161a41" stroke-linejoin="round">
+        <path d="${d}" stroke-width="17"/>
+        <path d="${d}" stroke="#ffdf43" stroke-width="9"/>
+        <g transform="translate(${x} ${y}) rotate(${r})">
+          <path class="seta" d="M72 0L107 -32V-15H135V15H107V32Z" fill="#ffdf43" stroke-width="7"/>
+        </g>
+      </g>`);
+  }
+  function resultado(valor,numero){
+    const texto=jogo.pos[jogo.vez]===fim?'Último desenho':`Casa ${numero} · ${casas[numero].nome}`;
+    return `<div class="resultado">${face(valor)}<div><small>${jogo.pos[jogo.vez]===fim?'Para vencer':'Se acertar'}</small><b>${texto}</b></div></div>`;
+  }
   const novo=()=>({versao:2,fase:'inicio',vez:0,pos:[0,0],filas:novoJogo().filas,tempo:padrao});
   let jogo,intervalo,animando=false;
   try {
@@ -111,6 +139,7 @@
     document.body.classList.toggle('com-tabuleiro',ativo);
     raiz.hidden=!ativo;
     if(ativo){
+      carregarDados();
       if(!mapa.firstChild){
         mapa.innerHTML=Trilha.svg()+[0,1].map(i=>`<span class="peao" id="peao${i}">${peao(i)}</span>`).join('');
       }
@@ -157,6 +186,9 @@
     placar();
     let titulo='',miolo='',chamada='Vez da '+equipe(jogo.vez);
     const r=turno(), c=atual(), final=jogo.pos[jogo.vez]===fim;
+    const valor=jogo.sorteio??r?.dado;
+    const alvo=valor?destinoDe(jogo.vez,valor):null;
+    marcarDestino(alvo);
     const jogador=equipe(jogo.vez), rival=equipe(1-jogo.vez);
     const escolha=c.k==='X'?rival:jogador;
     if(jogo.fase==='inicio'){
@@ -182,7 +214,7 @@
     }else if(jogo.fase==='escolher'){
       chamada=c.nome+' · Dado '+jogo.sorteio;
       titulo=escolha+' escolhe';
-      miolo=face(jogo.sorteio)+(c.k==='X'
+      miolo=resultado(valor,alvo)+(c.k==='X'
         ? `<p>Passe o aparelho à <b>${rival}</b>. Qual prova a ${jogador} vai fazer?</p>`
         : `<p>A ${jogador} escolhe e joga. Qual prova vocês querem fazer?</p>`);
       miolo+=botao('mimica','Mímica')+botao('desenho','Desenho','secundario');
@@ -197,7 +229,7 @@
       if(!aberta()){
         titulo=duelo?'':nomes[r.deck];
         if(c.k==='X')miolo+=`<p>A ${rival} escolheu ${nomes[r.deck]}. <b>Devolva o aparelho à ${jogador}.</b></p>`;
-        miolo+=(dicas?'':face(r.dado))+`<p>${dicas?'Só quem lê pode ver a resposta. Diga a categoria em voz alta e leia uma dica por vez, conforme a pessoa da '+jogador+' pedir.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
+        miolo+=(dicas?'':resultado(valor,alvo))+`<p>${dicas?'Só quem lê pode ver a resposta. Diga a categoria em voz alta e leia uma dica por vez, conforme a pessoa da '+jogador+' pedir.':duelo?'Escolham um desenhista de cada equipe. Os dois devem ver a mesma palavra antes de começar.':r.deck==='mimica'?'Avise a equipe que a mímica é de '+card.tipo.toLowerCase()+'. Só quem vai fazer a mímica deve ver o título.':'Só quem vai desenhar deve ver a palavra.'}</p>`+botao('revelar','Revelar carta');
       }else{
         const previa=jogo.fase==='previa';
         chamada=dicas?rival+' lê · '+times[jogo.vez]+' responde':nomes[r.deck]+' · Item '+r.dado;
@@ -234,7 +266,25 @@
     }).join('');
     return `<article class="segredo frente-sorteada"><header>${card.tipo.toLocaleUpperCase('pt-BR')}</header>${itens}<footer>${card.numero}</footer></article>`;
   }
-  // O toque que inicia a jogada também habilita o áudio no navegador.
+  // Só virar ao revelar. Retomar uma partida ou pedir outra dica mantém a frente.
+  function virarCarta(deck){
+    const frente=painel.querySelector('.segredo');
+    if(reduce.matches||!frente?.animate)return;
+    const giro=document.createElement('div');
+    giro.className='virando '+deck;
+    giro.innerHTML=verso(deck,'tabuleiro');
+    frente.replaceWith(giro);
+    giro.append(frente);
+    const animacao=giro.animate([
+      {transform:'perspective(1050px) translateY(14px) scale(.83) rotate(-5deg) rotateY(-180deg)'},
+      {transform:'perspective(1050px) translateY(-5px) scale(.97) rotate(-3deg) rotateY(-158deg)',offset:.24},
+      {transform:'perspective(1050px) translateY(-10px) scale(1.03) rotate(1deg) rotateY(-90deg)',offset:.5},
+      {transform:'perspective(1050px) translateY(-2px) scale(1.01) rotate(1deg) rotateY(5deg)',offset:.86},
+      {transform:'perspective(1050px) translateY(0) scale(1) rotate(0deg) rotateY(0deg)'}
+    ],{duration:610,easing:'ease-in-out'});
+    animacao.finished.then(()=>giro.replaceWith(frente),()=>giro.replaceWith(frente));
+  }
+  // O primeiro gesto de cada partida libera o áudio para o dado e a ampulheta.
   let som;
   function prepararSom(){
     try{
@@ -243,6 +293,32 @@
       som ||= new Contexto();
       if(som.state!=='running')som.resume().catch(()=>{});
     }catch{} // O cronômetro e o aviso visual funcionam sem áudio.
+  }
+  let arquivoDados,efeitoDados;
+  function carregarDados(){
+    arquivoDados??=fetch('dados.mp3').then(r=>{
+      if(!r.ok)throw Error();
+      return r.arrayBuffer();
+    }).catch(()=>{arquivoDados=null;return null});
+    return arquivoDados;
+  }
+  async function tocarDados(){
+    prepararSom();
+    if(!som)return;
+    const toque=performance.now();
+    try{
+      if(!efeitoDados){
+        const bytes=await carregarDados();
+        if(!bytes)return;
+        efeitoDados??=som.decodeAudioData(bytes.slice(0));
+      }
+      const buffer=await efeitoDados;
+      if(performance.now()-toque>800||raiz.hidden)return;
+      const fonte=som.createBufferSource();
+      fonte.buffer=buffer;
+      fonte.connect(som.destination);
+      fonte.start();
+    }catch{efeitoDados=null;arquivoDados=null}
   }
   document.addEventListener('pointerup',()=>{
     if(contando()&&!turno().avisada&&som?.state!=='running')prepararSom();
@@ -285,7 +361,7 @@
     zerarQuadro();
     let fila=jogo.filas[deck];
     if(!fila.length)fila=jogo.filas[deck]=embaralhar(baralhos[deck]);
-    jogo.rodada={deck,i:fila.pop(),dado:deck==='dicas'?null:(jogo.sorteio??dado()),usadas:1};
+    jogo.rodada={deck,i:fila.pop(),dado:deck==='dicas'?null:(jogo.sorteio??rolarDado()),usadas:1};
     delete jogo.sorteio;
     jogo.abertura=null;
     jogo.anterior=null;
@@ -294,7 +370,7 @@
   const passos=r=>r.deck==='dicas'?7-r.usadas:r.dado;
   function resolver(ganhou){
     const r=turno(), passo=passos(r);
-    const n=ganhou<0?0:jogo.pos[ganhou],destino=Math.min(fim,n+passo);
+    const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:destinoDe(ganhou,passo);
     const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
     const detalhe=ganhou<0?'Os peões permanecem no lugar.':vence?'O último desenho encerra a partida.':equipe(ganhou)+' vai para '+(destino===fim?'o último desenho.':'a casa '+destino+' · '+casas[destino].nome+'.');
@@ -323,7 +399,7 @@
     const a=b.dataset.acao;
     if(a==='sortear'){
       jogo.tempo=Number($('#tempo').value);
-      const [x,y]=jogo.abertura=[dado(),dado()];
+      const [x,y]=jogo.abertura=[rolarDado(),dado()];
       if(x!==y){jogo.fase='vez';jogo.vez=Number(y>x)}
       atualizar();
     }else if(a==='novo')reiniciar();
@@ -334,7 +410,7 @@
         zerarQuadro();rodada.usadas=1;delete rodada.limite;delete rodada.avisada;atualizar();
       });
     }else if(a==='rolar'&&jogo.fase==='vez'){
-      jogo.sorteio=dado();
+      jogo.sorteio=rolarDado();
       jogo.anterior=null;
       jogo.fase='escolher';
       atualizar();
@@ -342,6 +418,7 @@
     else if(a==='revelar'){
       jogo.fase=(jogo.tempo||turno().deck==='dicas')?'previa':'jogando';
       atualizar();
+      virarCarta(turno().deck);
     }else if((a==='iniciar'||a==='iniciar-papel')&&jogo.fase==='previa'){
       if(jogo.tempo){
         prepararSom();
