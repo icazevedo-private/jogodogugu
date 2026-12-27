@@ -4,24 +4,31 @@ const Trilha = (() => {
   const paleta = {M:'#f5a09f',D:'#c5d8cf',I:'#dfc5a5',L:'#d5d18b',X:'#ffcf38'};
   const casas = [];
   const W = 1400, H = 980, dx = (W-372)/12, dy = (H-448)/6;
-  function casa(k,x,y,r,d) { casas.push({k,x,y,r,d,nome:nomes[k]}); }
+  function casa(k,x,y,r,d,rotulo) { casas.push({k,x,y,r,d,nome:nomes[k],rotulo}); }
   function reta(k,x,y,r) {
     const a = (r%180 ? dx : dy)/2;
     const [w,h] = r%180 ? [a,65] : [65,a];
     casa(k,x,y,r,`M${x-w} ${y-h}h${w*2}v${h*2}h-${w*2}Z`);
   }
-  // Três setores em cada curva, com a tipografia tangente ao percurso.
+  // Os centros dos rótulos foram medidos na foto, sem deslocar os peões.
   function curva(direita,baixo,tipos) {
     const x=v=>direita?W-v:v, y=v=>baixo?H-v:v;
     const p=(a,b)=>x(a)+' '+y(b);
     const a=direita?180:0, s=direita===baixo?1:-1;
+    // Da lateral para a borda horizontal, em coordenadas locais de cada canto.
+    const rotulos=direita
+      ? [[98,194,19],[101,124,46],[155,99,72.5]]
+      : [[94,191,19],[98,121,46],[155,97,72.5]];
     const setores=[
       [95,195,19,`M${p(34,224)}L${p(34,120)} ${p(164,201)} ${p(164,224)}Z`],
       [101,112,46,`M${p(34,120)}L${p(34,84)}Q${p(34,44)} ${p(82,34)}L${p(169,174)}Q${p(163,182)} ${p(164,201)}Z`],
       [155,99,73,`M${p(82,34)}L${p(186,34)} ${p(186,164)}Q${p(176,165)} ${p(169,174)}Z`]
     ];
-    if(direita!==baixo) setores.reverse();
-    setores.forEach(([u,v,b,d],i)=>casa(tipos[i],x(u),y(v),a+s*b,d));
+    tipos.split('').forEach((k,i)=>{
+      const j=direita!==baixo?2-i:i;
+      const [u,v,b,d]=setores[j], [cx,cy,angulo]=rotulos[j];
+      casa(k,x(u),y(v),a+s*b,d,{x:x(cx),y:y(cy),r:a+s*angulo});
+    });
   }
   reta('M',186+dx*1.5,881,-90);
   reta('D',186+dx*.5,881,-90);
@@ -81,10 +88,11 @@ const Trilha = (() => {
     for(let i=0;i<10;i++)for(let j=0;j<9;j++){
       pontos+=`<circle cx="${i*5+1.5+(j%2)*2.5}" cy="${j*4.7+2}" r="${(1.3+0.67*Math.sin(i*83+j*56)).toFixed(2)}" fill="${(i+j)%4?'#11274c':'#5d92a4'}"/>`;
     }
-    const percurso=casas.map(({k,x,y,r,d,nome},i)=>`<g data-casa="${i}">
+    const percurso=casas.map(({k,x,y,r,d,nome,rotulo},i)=>`<g data-casa="${i}">
       <path d="${d}" fill="${paleta[k]}" stroke="#c14e3c" stroke-width="2.2" stroke-linejoin="round"/>
-      <g transform="translate(${x} ${y}) rotate(${r})">
-      ${texto(nome.toUpperCase(),0,7,22,{D:95,M:81,I:60,X:87,L:64}[k])}
+      <g transform="translate(${rotulo?.x??x} ${rotulo?.y??y}) rotate(${rotulo?.r??r})">
+      ${rotulo?texto(nome.toUpperCase(),0,8.5,21,k==='D'?92:81)
+        :texto(nome.toUpperCase(),0,7,22,{D:95,M:81,I:60,X:87,L:64}[k])}
       ${i===0||i===39?texto(i?'FINAL':'INÍCIO',0,i?-26:36,11,38):''}
       </g></g>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1400 980" role="img" aria-label="Tabuleiro do Jogo do Gugu. O percurso de 40 casas começa em Mímica, embaixo à esquerda, e termina em Desenho, embaixo à direita.">
