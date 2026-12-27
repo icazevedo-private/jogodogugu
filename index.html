@@ -34,6 +34,9 @@
 <link rel="stylesheet" href="mesa.css">
 <script defer src="cartas.js"></script>
 <script defer src="mesa.js"></script>
+<link rel="stylesheet" href="partida.css">
+<script defer src="trilha.js"></script>
+<script defer src="partida.js"></script>
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -68,6 +71,7 @@
 <button id="misturar"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Reembaralhar</button>
 </div>
 <div class="apoio">
+<a href="#tabuleiro" id="jogar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M7 7h.1M17 17h.1M12 12h.1M7 17h.1M17 7h.1" stroke-width="3"/></svg>Tabuleiro</a>
 <button class="abrir-regras" aria-controls="regras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#livro"/></svg>Regras</button>
 <button id="instalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Instalar app</button>
 </div>
@@ -77,7 +81,21 @@
 <div id="espaco"><article id="carta" tabindex="-1"></article></div>
 <div id="trilho"><span>Deslize para guardar</span>
 <button id="puxador" aria-label="Guardar carta com confirmação"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
-<button class="abrir-regras" aria-controls="regras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#livro"/></svg>Regras</button>
+</section>
+<section id="partida" aria-label="Partida com tabuleiro" hidden>
+  <nav>
+    <a href="#mesa" id="voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Só cartas</a>
+    <button id="reiniciar" hidden>Nova partida</button>
+  </nav>
+  <div id="arena">
+    <div id="jogo">
+      <button type="button" id="mapa" aria-label="Ampliar tabuleiro"></button>
+    </div>
+    <div id="painel">
+      <div id="placar"></div>
+      <div id="turno" aria-live="polite"></div>
+    </div>
+  </div>
 </section>
 </main>
 <dialog aria-labelledby="pergunta"><form method="dialog"><h3 id="pergunta"></h3><p id="detalhe"></p><div><button value="cancel" autofocus>Cancelar</button><button value="ok" id="sim"></button></div></form></dialog>
@@ -157,6 +175,11 @@
     <footer>Bom divertimento!</footer>
     <small>† Transcrição do manual da caixa. A fita cobre o número mínimo de participantes e parte do texto inicial. A leitura de “4 a 8” e algumas palavras foram reconstituídas pelo contexto.</small>
   </div>
+</dialog>
+<dialog id="lupa" aria-label="Tabuleiro ampliado"><form method="dialog"><button autofocus>Fechar</button></form><div id="ampliado"></div></dialog>
+<dialog id="rascunho" aria-label="Folha de desenho">
+  <div><button id="apagar">Desfazer traço</button><b id="tempo-folha"></b><form method="dialog"><button>Ver carta</button></form></div>
+  <canvas id="papel" aria-label="Desenhe com o dedo ou o mouse"></canvas>
 </dialog>
 <div id="aviso" role="status"></div>
 </body></html>

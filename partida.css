@@ -1,0 +1,116 @@
+#jogar,#partida a{display:inline-flex;align-items:center;text-decoration:none;gap:7px;color:#ffe1aa;min-height:44px;font:600 14px system-ui}
+#jogar{padding:0 14px;margin-top:4px;border-radius:22px}
+#jogar svg,#partida a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#jogar:hover{background:#fff1cf14}
+#jogar:focus-visible,#partida a:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:400px){.apoio button,#jogar{padding:0 8px;gap:5px}}
+@media(max-width:354px){.apoio button,#jogar{padding:0 6px;font-size:12px;gap:4px}}
+.com-tabuleiro #mesa,.com-tabuleiro #leitura{display:none}
+.com-tabuleiro main{padding:max(15px,env(safe-area-inset-top)) 0 max(24px,env(safe-area-inset-bottom))}
+.com-tabuleiro .moldura{opacity:.4}
+#partida{width:min(92vw,1480px,calc(120svh + 360px));font:500 16px/1.45 system-ui}
+#partida nav{width:100%;display:flex;justify-content:space-between;align-items:center;margin:0 auto 14px;padding-inline:6px}
+#partida nav button{font:500 14px system-ui;color:#fff1cf;min-height:44px}
+#arena{display:grid;width:100%;grid-template-columns:minmax(0,1fr) clamp(318px,28vw,400px);gap:clamp(22px,3vw,52px);align-items:center}
+#jogo{min-width:0;position:relative}
+#mapa{display:block;width:100%;position:relative;box-shadow:0 2px #cca471,0 5px #382740,0 15px 35px #090d288a;cursor:zoom-in;border-radius:5px}
+#mapa>svg{width:100%;height:auto;display:block;border-radius:5px;fill:initial;stroke:none}
+#lupa{padding:0;width:98vw;max-width:none;max-height:94dvh;color:white;background:#192447;overscroll-behavior:contain}
+#lupa form{display:flex;justify-content:end;padding:5px 10px}
+#lupa button:not(#mapa){height:40px;border-color:#ffeaadab}
+#ampliado{overflow:auto;max-height:calc(94dvh - 50px)}
+#ampliado #mapa{width:max(100%,1120px);min-height:0;cursor:zoom-out;border:none;padding:0;height:auto}
+#mapa .peao{position:absolute;width:4.9%;pointer-events:none;transform:translate(-50%,-70%);filter:drop-shadow(0 2px 2px #11153d);transition:top .16s ease,left .16s ease}
+.peca{display:block;width:30px;height:auto;stroke:none;fill:initial}
+#mapa .peca{width:100%;height:auto;stroke:none}
+.p0{color:#ee433c}.p1{color:#1077e3}
+.peao.vez:before{position:absolute;content:'';inset:69% -10% -7%;box-shadow:0 0 8px #e9aa12;border:2px solid #ffe465;border-radius:50%;z-index:-1}
+#painel{min-width:0;text-align:center}
+#placar,.duelo{display:flex;gap:10px}
+.time{display:flex;flex:1;align-items:center;gap:9px;background:#10193985;border:1px solid #c6c8ef45;padding:11px 10px;border-radius:14px;text-align:left}
+.time b{font:900 19px Slab;color:#ffedc4}
+.time small{display:block;font:500 13px system-ui;color:#ebedf9}
+.time.ativo{border-color:#ffcf77;box-shadow:inset 0 0 0 1px #ffcf77}
+#turno{padding:clamp(18px,3.5vh,38px) 0 0}
+.chamada{font:900 14px/1.4 Slab;letter-spacing:.09em;text-transform:uppercase;color:#ffd78e}
+.chamada:before,.chamada:after{content:'✦';padding:0 8px;font-size:11px}
+#turno h3{margin:6px 0 12px;font:clamp(25px,2.1vw,34px)/1.15 Bevan,serif;text-wrap:balance;color:#fff1cf}
+#turno p{margin:12px auto;text-wrap:pretty;color:#fff6e2}
+#turno label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;margin:15px 0 6px}
+#tempo{font:inherit;color:inherit;background:#1e2a51;padding:9px;border:1px solid #ffdfa285;border-radius:9px}
+#turno button{display:block;width:100%;font:650 16px system-ui;border-radius:30px;min-height:48px;padding:10px 12px;margin:11px 0 0;transition:transform .15s}
+#turno button:enabled:active{transform:scale(.97)}
+#turno button:focus-visible{outline-offset:3px}
+#turno .principal{color:#1d2745;background:linear-gradient(#ffdd97,#ffbc58);box-shadow:0 3px #a2602a,0 6px 10px #0b103452}
+#turno .secundario{color:#fff5db;background:#18204055;border:1px solid #ffdda280}
+#turno .simples{font-weight:500;color:#ffe5b9;font-size:14px;min-height:44px;margin-top:5px}
+#turno .resumo{color:#ffd485;font-size:14px}
+#turno .duelo button:first-child{background:#ffab99;box-shadow:0 3px #c36a4b}
+#turno .duelo button:last-child{background:#95d5ff;box-shadow:0 3px #507ebc}
+#turno button:disabled{opacity:.5}
+.segredo{background:linear-gradient(#fff0ccde,#f9dfaad9),url(grao.svg);box-shadow:0 3px #b99768,0 9px 16px #11163557;border-radius:10px;padding:19px;margin:16px 0;color:#312719}
+.segredo strong{font:900 clamp(22px,2.2vw,28px)/1.23 Slab;text-wrap:balance;overflow-wrap:anywhere}
+#turno .segredo p{font:18px/1.35 Slab;border-top:1px solid #7a6645;padding-top:10px;color:inherit;margin:10px 0 0}
+.ampulheta{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#ffe3ad;font:900 17px Slab}
+#progresso{height:9px;flex:1;width:0;accent-color:#ffcb64;border:0;border-radius:8px;background:#111933;overflow:hidden}
+#progresso::-webkit-progress-bar{background:#111933}
+#progresso::-webkit-progress-value{background:#ffcb64}
+.dado{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);background:#ffefd1;width:58px;aspect-ratio:1;margin:15px auto;border-radius:19%;box-shadow:0 3px #c79d68,1px 6px 7px #0a102955;padding:7px;animation:rolar .42s ease-out}
+.time .dado{width:36px;margin:0 0 0 auto;padding:4px}
+.pinta{background:#192955;border-radius:50%;margin:13%}
+@keyframes rolar{from{transform:rotate(-140deg) scale(.4)}65%{transform:rotate(10deg) scale(1.1)}}
+@media(max-width:875px) and (orientation:portrait),(max-width:630px){
+ #partida{width:min(94vw,610px)}
+ #arena{display:flex;flex-direction:column;gap:18px}
+ #partida nav{margin:0 auto 6px;padding-inline:9px}
+ #painel{width:min(95%,430px)}
+ #jogo{width:min(100%,60svh)}
+ #turno{padding-top:16px}
+ #turno h3{margin:3px 0 8px}
+ #turno p{margin:8px auto;font-size:15px}
+ .time{padding:8px 10px}
+ .com-tabuleiro main{padding-top:max(6px,env(safe-area-inset-top));justify-content:flex-start}
+}
+@media(max-height:540px) and (min-width:631px){
+ #partida{width:95vw}
+ #arena{grid-template-columns:minmax(0,1fr) min(44vw,350px);gap:15px}
+ #partida nav{margin-bottom:4px}
+ #turno{padding-top:10px}
+ #turno h3{font-size:22px;margin-bottom:6px}
+ #turno p{font-size:14px;margin:6px 0}
+ #turno button{min-height:42px}
+ .time{padding:4px 7px}
+ .time b{font-size:16px}
+ .com-tabuleiro main{padding-top:max(4px,env(safe-area-inset-top))}
+ #jogo{position:sticky;top:10px;align-self:start}
+}
+@media(max-width:365px){
+ .time{gap:5px;padding:7px}
+ .time .peca{width:23px}
+ .time b{font-size:16px}
+}
+#mapa .peao.juntas{width:3.65%;transform:translate(-50%,-64%)}
+#rascunho{padding:0;width:96vw;height:94dvh;max-width:96vw;max-height:94dvh;background:#fffbec}
+#rascunho[open]{display:flex;flex-direction:column}
+#rascunho>div{display:flex;align-items:center;justify-content:space-between;background:#1e2d57;color:#ffedc9;gap:6px;padding:6px 10px}
+#rascunho button{font-size:14px;border-color:#fff3;height:44px;padding:0 9px}
+#rascunho button:disabled{opacity:.6}
+#tempo-folha{font:900 15px Slab;text-align:center}
+#papel{display:block;width:100%;flex:1;min-height:0;touch-action:none;cursor:crosshair}
+body:has(#rascunho[open],#lupa[open]){overflow:hidden}
+@media(orientation:portrait) and (min-height:740px){
+ .com-tabuleiro main{padding-top:max(min(6svh,54px),env(safe-area-inset-top))}
+ #partida nav{margin-bottom:14px}
+ #arena{gap:clamp(18px,3.2svh,32px)}
+ #turno{padding-top:clamp(18px,3svh,30px)}
+}
+@media(max-height:540px) and (orientation:landscape){#jogar{margin-top:0}}
+@media(max-width:875px) and (orientation:portrait),(max-width:630px){
+ .com-tabuleiro main:has(.segredo){padding-top:max(6px,env(safe-area-inset-top))}
+ #partida:has(.segredo) nav{margin-bottom:6px}
+ #partida:has(.segredo) #arena{gap:15px}
+ #partida:has(.segredo) #jogo{width:min(100%,calc(105svh - 575px));min-width:46%}
+ #partida:has(.segredo) #turno{padding-top:14px}
+ #turno .segredo{margin:10px 0;padding:14px}
+ #turno .ampulheta{margin:12px 0}
+}

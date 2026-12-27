@@ -183,7 +183,7 @@ $('#misturar').onclick=()=>confirmar('Reembaralhar tudo?','As 600 cartas voltam 
 $('#ultima').onclick=e=>abrir(null,e.currentTarget);
 const pedirFechamento=()=>confirmar('Guardar a carta?','Você ainda poderá consultá-la em “Última carta” até puxar a próxima.','Guardar',fechar);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('dialog[open]')&&estado.aberta){e.preventDefault();pedirFechamento()}
+  if(e.key==='Escape'&&!$('dialog[open]')&&estado.aberta&&$('#partida').hidden){e.preventDefault();pedirFechamento()}
 });
 const alcance=()=>trilho.clientWidth-puxador.offsetWidth-10;
 function posicao(p,animar=false){
@@ -283,15 +283,10 @@ function prepararInstalacao(){
 }
 prepararInstalacao();
 
-// Consultar o manual não muda a carta, a fila do baralho nem a última jogada.
-const regras = $('#regras'), manual = $('#manual');
-for (const botao of document.querySelectorAll('.abrir-regras')) {
-  botao.onclick = () => {
-    if (ocupado || toque || $('dialog[open]')) return;
-    const atual = estado.aberta && $('#regra-' + estado.ultima.k);
-    for (const secao of manual.querySelectorAll('details')) secao.open = secao === atual;
-    regras.showModal();
-    manual.scrollTop = 0;
-    if (atual) manual.scrollTop = atual.getBoundingClientRect().top - manual.getBoundingClientRect().top;
-  };
-}
+$('#mesa .abrir-regras').onclick = () => {
+  if (ocupado || $('dialog[open]')) return;
+  const manual = $('#manual');
+  for (const secao of manual.querySelectorAll('details')) secao.open = false;
+  $('#regras').showModal();
+  manual.scrollTop = 0;
+};

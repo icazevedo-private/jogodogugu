@@ -1,8 +1,14 @@
-# Jogo do Gugu · Cartas
+# Jogo do Gugu · Cartas e tabuleiro
 
-[Edição de fãs para jogar em família](https://icazevedo-private.github.io/jogodogugu/). Use o tabuleiro, o dado e as regras que vocês já têm. Esta adaptação independente não é uma edição oficial.
+[Edição de fãs para jogar em família](https://icazevedo-private.github.io/jogodogugu/). Abra o manual em “Regras” na tela inicial. Jogue só com as cartas ou entre no [modo com tabuleiro](https://icazevedo-private.github.io/jogodogugu/#tabuleiro). Esta adaptação independente não é uma edição oficial.
 
 Escolha uma das três pilhas. Só quem está com o aparelho deve ver a frente da carta. Em Dicas, leia as pistas em ordem sem revelar a resposta. Deslize a seta até o fim para guardar ou toque nela e confirme. “Última carta” reabre a carta sem consumir outra. “Reembaralhar” reinicia os três baralhos.
+
+## Tabuleiro
+
+Duas equipes dividem o aparelho. Escolham a duração da ampulheta, rolem os dados para definir a primeira equipe e sigam as instruções de cada casa. Entreguem o aparelho a quem vai representar a palavra ou ler as dicas antes de revelar a carta. Em Desenho, usem o papel ou a tela. Para as disputas simultâneas com asterisco, usem lápis e papel. Toquem no tabuleiro para ampliá-lo.
+
+A partida tem filas próprias e progresso local independente das cartas avulsas. O relógio continua contando ao sair. Confirmem o resultado da jogada mesmo se o tempo já tiver acabado. Ao chegar à última casa, acertem o desenho final na vez da equipe. Os traços desenhados na tela são temporários.
 
 ## Baralhos
 

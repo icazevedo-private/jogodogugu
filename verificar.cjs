@@ -46,3 +46,14 @@ for (const arquivo of ['index.html','cartas-b62c743b1c2e.html']) {
 }
 assert(fs.existsSync(__dirname + '/pdf-vendor.js'), 'Falta o gerador de PDF');
 console.log('O jogo e a impressão usam o mesmo cartas.js.');
+
+const trilha = vm.runInNewContext(fs.readFileSync(__dirname + '/trilha.js','utf8')+';Trilha');
+assert.equal(trilha.casas.map(c=>c.k).join(''), ['MD','MDM','DMDILX','MDM','DMDMDIIMDMDM','DMD','ILXMDM','DMD','MD'].join(''));
+assert.equal(trilha.svg().match(/data-casa=/g).length,40);
+for(const f of ['index.html','tabuleiro-b62c743b1c2e.html']){
+  assert(fs.readFileSync(__dirname+'/'+f,'utf8').includes('src="trilha.js"'));
+}
+const app=fs.readFileSync(__dirname+'/index.html','utf8');
+assert.equal(app.match(/class="abrir-regras"/g).length,1);
+assert(!app.includes('b62c743b1c2e.html'));
+console.log('40 casas na ordem da foto, tabuleiro compartilhado e um único acesso ao manual.');

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jogo do Gugu • Tabuleiro para impressão</title>
+<style>
+@font-face{font-family:Bevan;src:url(bevan.woff)}
+*{box-sizing:border-box}
+body{margin:0;background:#eff1f8;color:#1c294d;font:16px/1.45 system-ui,sans-serif}
+header{background:#1b2953;color:#ffedbe;padding:18px 5vw;font:clamp(18px,4vw,25px) Bevan}
+main{margin:32px auto;display:grid;width:min(94%,1290px);grid-template-columns:minmax(285px,340px) 1fr;gap:24px;align-items:start}
+article{background:white;padding:22px;border-radius:16px;border:1px solid #d7ddeb}
+h1{font:900 23px Georgia,serif;margin:0 0 18px}
+select,button,a{color:inherit;width:100%;padding:12px 9px;font:600 15px system-ui;border:1px solid #bdc8e0;border-radius:10px;cursor:pointer;background:white}
+select{margin:6px 0;font-weight:400}
+button,a{display:block;text-decoration:none;text-align:center;margin-top:10px}
+button:first-of-type{background:#ffce70;border-color:#ffc35b}
+button:disabled{opacity:.6}
+a{background:#213366;color:white}
+[hidden]{display:none}
+p{font-size:14px}
+#medida{font-weight:700}
+svg{width:100%;display:block}
+#preview{box-shadow:0 7px 20px #1b295336;border-radius:6px;overflow:hidden}
+#folhas{display:none}
+@media(max-width:780px){main{display:flex;flex-direction:column-reverse;margin:15px auto;gap:16px}article,#preview{width:100%}}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main,header{display:none}#folhas{display:block}.s{overflow:hidden;position:relative;break-inside:avoid}.s+.s{break-before:page}.s>svg{position:absolute;left:0;top:0}}
+</style>
+<style id="pagina"></style>
+</head>
+<body>
+<header>Jogo do Gugu</header>
+<main>
+<article>
+<h1>Imprimir tabuleiro</h1>
+<label for="modo">Papel e montagem</label>
+<select id="modo">
+<option value="2">2 folhas A4 · tamanho médio</option>
+<option value="4">4 folhas A4 · tamanho grande</option>
+<option value="1">1 folha A4 · compacto</option>
+<option value="3">1 folha A3 · tamanho médio</option>
+</select>
+<p id="medida"></p>
+<button id="pdf" disabled>Gerar PDF</button>
+<a id="baixar" hidden>Baixar PDF</a>
+<a id="ver" target="_blank" rel="noopener" hidden>Abrir PDF</a>
+<button id="imprimir" disabled>Imprimir pelo navegador</button>
+<p role="status" id="status">Preparando a arte…</p>
+<p>Use tamanho real (100%), sem margens, cabeçalhos ou rodapés. Imprima apenas na frente. No iPhone, prefira o PDF.</p>
+<p id="montagem"></p>
+</article>
+<div id="preview"></div>
+</main>
+<div id="folhas"></div>
+<script src="trilha.js"></script>
+<script src="pdf-vendor.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const medidas={1:[297,210,280,1,1],2:[210,297,392,2,1],3:[420,297,392,1,1],4:[297,210,560,2,2]};
+let foto,fonte,link;
+function folhas(pdf=false){
+  const [w,h,largura,nx,ny]=medidas[el('modo').value];
+  const altura=largura*.7, x=(w-largura/nx)/2,y=(h-altura/ny)/2;
+  const arte=Trilha.svg(foto,pdf);
+  const corpo=arte.slice(arte.indexOf(">")+1,arte.lastIndexOf("</svg>"));
+  const partes=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const a=i?4:0,b=j?4:0,c=i<nx-1?4:0,d=j<ny-1?4:0;
+    let marcas='';
+    for(const u of [x,w-x])for(const v of [y,h-y]){
+      const xx=u===x?-1:1,yy=v===y?-1:1;
+      marcas+='M'+(u+xx*4.3)+' '+v+'h'+xx*1.9+'M'+u+' '+(v+yy*4.3)+'v'+yy*1.9;
+    }
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${w} ${h}">
+      <defs><clipPath id="recorte"><rect x="${x-a}" y="${y-b}" width="${largura/nx+a+c}" height="${altura/ny+b+d}"/></clipPath></defs>
+      <g clip-path="url(#recorte)"><g transform="translate(${x-i*largura/nx} ${y-j*altura/ny}) scale(${largura/1400})">${corpo}</g></g>
+      <path d="${marcas}" fill="none" stroke="#333333" stroke-width=".15"/></svg>`;
+    partes.push(svg);
+  }
+  return {partes,w,h,largura,altura};
+}
+function atualizar(){
+  if(link) URL.revokeObjectURL(link);
+  el('baixar').hidden=el('ver').hidden=true;
+  const {partes,w,h,largura,altura}=folhas();
+  el('medida').textContent=(largura/10).toLocaleString('pt-BR')+' × '+(altura/10).toLocaleString('pt-BR')+' cm após o corte';
+  el('pagina').textContent='@page{size:'+w+'mm '+h+'mm;margin:0}.s{width:'+w+'mm;height:'+(h-.3)+'mm}';
+  el('folhas').innerHTML=partes.map((svg,i)=>'<div class="s">'+svg.replace(/(id="|url\(#)([a-z]+)/g,'$1p'+i+'$2')+'</div>').join('');
+  el('montagem').textContent=partes.length===1?'Recorte nas marcas dos cantos.':(partes.length===4?'Monte as folhas 1 e 2 em cima, 3 e 4 embaixo. ':'A folha 1 fica à esquerda e a 2 à direita. ')+'Há 4 mm extras de imagem nas emendas. Corte nas marcas apenas a borda que vai por cima, alinhe a arte e cole. Apare as bordas externas.';
+  el('status').textContent='';
+  el('imprimir').disabled=el('pdf').disabled=false;
+}
+el('modo').onchange=atualizar;
+el('imprimir').onclick=()=>print();
+el('pdf').onclick=async()=>{
+  el('pdf').disabled=el('modo').disabled=true;
+  el('status').textContent='Gerando o PDF…';
+  try{
+    const {partes,w,h}=folhas(true),pt=72/25.4;
+    const pdf=new PDFDocument({autoFirstPage:false,info:{Title:'Jogo do Gugu • Tabuleiro'}});
+    const dados=[];
+    const pronto=new Promise((ok,erro)=>{
+      pdf.on('data',p=>dados.push(p));pdf.on('end',()=>ok(new Blob(dados,{type:'application/pdf'})));pdf.on('error',erro);
+    });
+    pdf.registerFont('Bevan',fonte);
+    for(const svg of partes){
+      pdf.addPage({size:[w*pt,h*pt],margin:0});
+      SVGtoPDF(pdf,svg,0,0,{assumePt:true,width:w*pt,height:h*pt,fontCallback:()=> 'Bevan',warningCallback:msg=>console.warn(msg)});
+    }
+    pdf.end();
+    if(link)URL.revokeObjectURL(link);
+    link=URL.createObjectURL(await pronto);
+    el('baixar').href=el('ver').href=link;
+    el('baixar').download='Tabuleiro-Gugu-'+partes.length+'x'+(w===420?'A3':'A4')+'.pdf';
+    el('baixar').hidden=el('ver').hidden=false;
+    el('status').textContent='PDF pronto para imprimir.';
+  }catch(e){console.error(e);el('status').textContent='Falha ao gerar PDF. Use a impressão pelo navegador.'}
+  finally{el('pdf').disabled=el('modo').disabled=false}
+};
+async function iniciar(){
+  el('modo').disabled=true;
+  el('preview').innerHTML=Trilha.svg();
+  const arq=await fetch('estudio.jpg');
+  if(!arq.ok)throw Error('Ilustração indisponível');
+  const leitor=new FileReader(),arquivo=await arq.blob();
+  foto=await new Promise((ok,erro)=>{leitor.onload=()=>ok(leitor.result);leitor.onerror=erro;leitor.readAsDataURL(arquivo)});
+  fonte=await (await fetch('bevan.woff')).arrayBuffer();
+  await document.fonts.ready;
+  el('modo').disabled=false;
+  atualizar();
+}
+iniciar().catch(e=>{console.error(e);el('status').textContent='Confira a conexão e recarregue a página.'});
+</script>
+</body></html>
