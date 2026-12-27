@@ -108,12 +108,12 @@ article>svg{width:100%;height:auto;display:block}
 <div><label for="paper">Papel</label><select id="paper"><option value="4">A4 · 210 × 297 mm</option><option value="3">A3 · 297 × 420 mm</option></select></div>
 <div><label for="size">Tamanho das cartas</label><select id="size"></select></div>
 <div id="medidas" hidden>
-<div><label for="largura">Largura (mm)</label><input type="text" inputmode="decimal" id="largura" value="39" aria-describedby="encaixe"></div>
-<div><label for="altura">Altura (mm)</label><input type="text" inputmode="decimal" id="altura" value="55" aria-describedby="encaixe"></div>
+<div><label for="largura">Largura (mm)</label><input type="text" inputmode="decimal" id="largura" value="55" aria-describedby="encaixe"></div>
+<div><label for="altura">Altura (mm)</label><input type="text" inputmode="decimal" id="altura" value="77" aria-describedby="encaixe"></div>
 <p id="encaixe" role="status"></p>
 </div>
 <div><label for="side">Impressão</label><select id="side"><option value="both">Frente e verso</option><option value="front">Somente frentes</option><option value="back">Somente versos</option></select></div>
-<div id="inkbox"><label for="ink">Acabamento do verso</label><select id="ink"><option value="bw">Preto e branco</option><option value="color">Tinta colorida em fundo branco</option><option value="full">Fundo colorido por baralho</option></select></div>
+<div id="inkbox"><label for="ink">Acabamento do verso</label><select id="ink"><option value="bw">Preto e branco</option><option value="color">Tinta colorida em fundo branco</option><option value="full" selected>Fundo colorido por baralho</option></select></div>
 </div>
 <label class="check"><input type="checkbox" id="cut" checked>Guias de corte</label>
 <button id="prova" disabled>Gerar PDF desta folha</button>
@@ -122,12 +122,13 @@ article>svg{width:100%;height:auto;display:block}
 <p>Toque em <b>Gerar PDF</b> e abra o arquivo. No iPhone, toque em <b>Compartilhar</b> e depois em <b>Imprimir</b>.</p>
 <p id="orientacao"></p>
 <p id="duplex"></p>
+<p id="mista" hidden>Na A4, corte primeiro entre os dois blocos. A coluna deitada economiza papel e o verso já está alinhado.</p>
 <p>Teste uma folha primeiro. A linha no rodapé deve medir 50 mm. Confira o alinhamento contra a luz antes de cortar.</p>
 <button id="offline" hidden>Salvar HTML para uso offline</button><p id="edicao" hidden>Cópia offline. Para usar cartas atualizadas, baixe uma nova cópia.</p>
 <details><summary>Papel e acabamento</summary>
 <p><b>Para economizar</b>, use opaline branco de 240 g/m². Confirme se a impressora aceita essa gramatura nas duas faces.</p>
 <p><b>Para um toque mais liso</b>, peça à gráfica couchê de 300 g/m² com laminação fosca dos dois lados. Solicite corte reto pelas guias da frente.</p>
-<p>O formato de 39 × 55 mm aproveita melhor a folha. Se a letra ficar pequena, teste 48 × 69 mm.</p>
+<p>A carta original mede 53 × 75 mm. Para sleeves que aceitam cartas de 55 × 77 mm, teste uma folha nesse tamanho antes de imprimir o conjunto.</p>
 </details>
 </aside>
 <div class="viewer">
@@ -157,7 +158,8 @@ const $=id=>document.getElementById(id);
 const nomes={mimica:'Mímica',desenho:'Desenho',dicas:'Dicas'};
 const cores={mimica:'#b13848',desenho:'#146771',dicas:'#59422d'};
 const fundos={mimica:'#eea48d',desenho:'#a3cec0',dicas:'#d9c59e'};
-const formatos=[[39,55],[48,69],[63,88]];
+const formatos=[[39,55],[48,69],[63,88],[53,75,'original'],[55,77,'sleeves']];
+const padrao='4';
 let todos=[];
 const escala=document.createElement('canvas').getContext('2d');
 const escapeXML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -259,44 +261,57 @@ function verso(c,w,h,cor){
   return '<g fill="'+tinta+'" transform="translate('+((w-350*s)/2)+' '+((h-500*s)/2)+') scale('+s+')">'+a+'</g>';
 }
 let cfg,indice=0,face='front',grande=false,pronto=false;
+// Coordenadas em décimos de milímetro. As marcas, o desenho e o verso
+// compartilham os mesmos blocos, inclusive na última folha incompleta.
 function pagina(n,lado){
-  const {W,H,w,h,nx,ny,cap,lista,total,cor,corte}=cfg;
-  const x0=(W-nx*w)/2,y0=(H-ny*h)/2;
+  const {W,H,w,h,blocos,cap,lista,total,cor,corte}=cfg;
   const costas=lado==='back';
   const lote=lista.slice(n*cap,(n+1)*cap);
+  const posicoes=[],campos={};
+  let linhas='',marcas='';
+  for(const bloco of blocos){
+    if(posicoes.length>=lote.length)break;
+    const {x,y,nx,ny,giro}=bloco;
+    const dx=giro?h:w,dy=giro?w:h;
+    const linhasUsadas=Math.min(ny,Math.ceil((lote.length-posicoes.length)/nx));
+    const colunasUsadas=Math.min(nx,lote.length-posicoes.length);
+    const xInicio=costas?W-x-colunasUsadas*dx:x;
+    const xFim=xInicio+colunasUsadas*dx,yFim=y+linhasUsadas*dy;
+    if(corte&&(!costas||cfg.modo==='back')){
+      for(let i=0;i<=colunasUsadas;i++){
+        const xx=xInicio+i*dx;
+        linhas+='M'+xx+' '+y+'V'+yFim;
+        marcas+='M'+xx+' '+(y-28)+'v24M'+xx+' '+(yFim+4)+'v24';
+      }
+      for(let i=0;i<=linhasUsadas;i++){
+        const yy=y+i*dy;
+        linhas+='M'+xInicio+' '+yy+'H'+xFim;
+        marcas+='M'+(xInicio-24)+' '+yy+'h20M'+(xFim+4)+' '+yy+'h20';
+      }
+    }
+    for(let j=0;j<nx*ny&&posicoes.length<lote.length;j++){
+      const c=lote[posicoes.length];
+      const xx=costas?W-x-(j%nx+1)*dx:x+j%nx*dx;
+      const yy=y+Math.floor(j/nx)*dy;
+      // Ao virar a folha, o topo de uma carta girada troca de lado.
+      const t=!giro?'translate('+xx+' '+yy+')':costas?
+        'translate('+xx+' '+(yy+dy)+') rotate(-90)':
+        'translate('+(xx+dx)+' '+yy+') rotate(90)';
+      posicoes.push(t);
+      if(costas&&cor==='full'){
+        const esq=xx-(xx===xInicio?10:0),dir=xx+dx+(xx+dx===xFim?10:0);
+        const topo=yy-(yy===y?10:0),fim=yy+dy+(yy+dy===yFim?10:0);
+        campos[c.k]=(campos[c.k]||'')+'M'+esq+' '+topo+'H'+dir+'V'+fim+'H'+esq+'Z';
+      }
+    }
+  }
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'">';
-  // No verso, a cor avança 1 mm nas bordas externas da grade para tolerar o corte.
-  if(costas&&cor==='full'){
-    const campos={};
-    lote.forEach((c,j)=>{
-      const col=nx-1-j%nx,row=Math.floor(j/nx);
-      const x=x0+col*w, y=y0+row*h;
-      const esq=x-(col===0?10:0),dir=x+w+(col===nx-1?10:0);
-      const topo=y-(row===0?10:0),fim=y+h+(row===ny-1?10:0);
-      campos[c.k]=(campos[c.k]||'')+'M'+esq+' '+topo+'H'+dir+'V'+fim+'H'+esq+'Z';
-    });
-    for(const [k,d] of Object.entries(campos))svg+='<path fill="'+fundos[k]+'" d="'+d+'"/>';
-  }
+  for(const [k,d] of Object.entries(campos))svg+='<path fill="'+fundos[k]+'" d="'+d+'"/>';
   lote.forEach((c,j)=>{
-    const col=j%nx,row=Math.floor(j/nx);
-    const x=x0+(costas?nx-1-col:col)*w, y=y0+row*h;
-    svg+='<g class="slot" data-card="'+c.k+'-'+c.numero+'" transform="translate('+x+' '+y+')">'+(costas?verso(c,w,h,cor):frente(c,w,h))+'</g>';
+    svg+='<g class="slot" data-card="'+c.k+'-'+c.numero+'" transform="'+posicoes[j]+'">'+(costas?verso(c,w,h,cor):frente(c,w,h))+'</g>';
   });
-  if(corte&&(!costas||cfg.modo==='back')){
-    let path='',ticks='';
-    for(let i=0;i<=nx;i++){
-      const x=x0+i*w;
-      path+='M'+x+' '+y0+'v'+(ny*h);
-      ticks+='M'+x+' '+(y0-28)+'v24M'+x+' '+(H-y0+4)+'v24';
-    }
-    for(let i=0;i<=ny;i++){
-      const y=y0+i*h;
-      path+='M'+x0+' '+y+'h'+nx*w;
-      ticks+='M'+(x0-24)+' '+y+'h20M'+(W-x0+4)+' '+y+'h20';
-    }
-    svg+='<path d="'+path+'" fill="none" stroke="#aaa" stroke-width="1"/><path d="'+ticks+'" fill="none" stroke="#444" stroke-width="1.6"/>';
-  }
-  const y=H-y0+35,rotulo=costas?'VERSO':'FRENTE';
+  if(linhas)svg+='<path d="'+linhas+'" fill="none" stroke="#aaa" stroke-width="1"/><path d="'+marcas+'" fill="none" stroke="#444" stroke-width="1.6"/>';
+  const x0=blocos[0].x,y=H-blocos[0].y+35,rotulo=costas?'VERSO':'FRENTE';
   const grupos=[...new Set(lote.map(c=>nomes[c.k]))].join(' / ');
   svg+='<g fill="#555">'+texto(grupos+'   ·   '+rotulo+'   ·   '+(n+1)+' / '+total,x0+17,y,19);
   if(!costas||cfg.modo==='back'){
@@ -306,12 +321,20 @@ function pagina(n,lado){
   svg+='</g></svg>';
   return '<article>'+svg+'</article>';
 }
-// Unidades em décimos de milímetro. Reservar espaço para as marcas e a régua.
 function grade(w,h){
-  const papel=$('paper').value==='3'?[4200,2970]:[2100,2970];
+  const a4=$('paper').value==='4';
+  // Duas colunas normais e uma girada. O vão de 6 mm separa as guias de corte.
+  if(a4&&((w===550&&h===770)||(w===530&&h===750))){
+    const W=2100,H=2970,x=(W-2*w-h-60)/2,y=(H-5*w)/2;
+    return {W,H,cap:11,blocos:[
+      {x,y,nx:2,ny:3,giro:false},
+      {x:x+2*w+60,y,nx:1,ny:5,giro:true}
+    ]};
+  }
+  const papel=a4?[2100,2970]:[4200,2970];
   const calcular=(W,H)=>{
     const nx=Math.floor((W-100)/w),ny=Math.floor((H-160)/h);
-    return {W,H,nx,ny,cap:nx*ny};
+    return {W,H,cap:nx*ny,blocos:[{x:(W-nx*w)/2,y:(H-ny*h)/2,nx,ny,giro:false}]};
   };
   const a=calcular(...papel),b=calcular(...papel.reverse());
   return b.cap>a.cap?b:a;
@@ -323,7 +346,8 @@ function medida(id){
 function atualizar(){
   const personalizada=$('size').value==='manual';
   $('medidas').hidden=!personalizada;
-  const [w,h]=personalizada?[medida('largura'),medida('altura')]:formatos[+$('size').value].map(n=>n*10);
+  $('mista').hidden=true;
+  const [w,h]=personalizada?[medida('largura'),medida('altura')]:formatos[+$('size').value].slice(0,2).map(n=>n*10);
   const erro=w<350||w>1000?'Informe a largura de 35 a 100 mm, com até uma casa decimal.':
     h<480||h>1500?'Informe a altura de 48 a 150 mm, com até uma casa decimal.':
     h<w?'Use a menor medida como largura.':'';
@@ -338,14 +362,16 @@ function atualizar(){
     $('orientacao').textContent=$('duplex').textContent='';
     return;
   }
-  const {W,H,nx,ny,cap}=grade(w,h);
+  const {W,H,cap,blocos}=grade(w,h);
+  const {nx,ny}=blocos[0];
   const paisagem=W>H;
-  $('encaixe').textContent=nx+' colunas × '+ny+' linhas · '+cap+' cartas por folha. Use as medidas da sua carta original.';
+  $('mista').hidden=blocos.length===1;
+  $('encaixe').textContent=blocos.length>1?'6 em pé e 5 deitadas · 11 cartas por folha.':nx+' colunas × '+ny+' linhas · '+cap+' cartas por folha.';
   if(w!==cfg?.w||h!==cfg?.h)cache.clear();
   const lista=todos.filter(c=>$('deck').value==='all'||c.k===$('deck').value);
   const total=Math.ceil(lista.length/cap),modo=$('side').value;
   const cor=$('ink').value,corte=$('cut').checked;
-  cfg={W,H,w,h,nx,ny,cap,lista,total,modo,cor,corte};
+  cfg={W,H,w,h,blocos,cap,lista,total,modo,cor,corte};
   $('formato').textContent='@page{size:'+W/10+'mm '+H/10+'mm;margin:0}@media print{#papel article{width:100%;height:min(99vh,'+(H/10-.5)+'mm)}#papel svg{width:100%;height:100%}}';
   $('total').textContent=lista.length+' cartas · '+total+' folhas · '+(modo==='both'?total*2:total)+' páginas';
   $('orientacao').textContent='A'+$('paper').value+' em '+(paisagem?'paisagem':'retrato')+', escala de 100%, sem margens, cabeçalhos ou rodapés.';
@@ -495,8 +521,12 @@ window.addEventListener('beforeprint',montar);
 window.addEventListener('afterprint',()=>{prova=false;$('papel').replaceChildren()});
 window.addEventListener('resize',dimensionar);
 function opcoes(){
-  const antes=$('size').value||'0';
-  $('size').replaceChildren(...formatos.map(([w,h],i)=>new Option(w+' × '+h+' mm · '+grade(w*10,h*10).cap+' por folha',i)),new Option('Medidas personalizadas','manual'));
+  const antes=$('size').value||padrao;
+  $('size').replaceChildren(...[4,3,0,1,2].map(i=>{
+    const [w,h,nome]=formatos[i];
+    const rotulo=w+' × '+h+' mm'+(nome?' ('+nome+')':'');
+    return new Option(rotulo+' · '+grade(w*10,h*10).cap+'/folha',i);
+  }),new Option('Medidas personalizadas','manual'));
   $('size').value=antes;
 }
 async function iniciar(){
@@ -509,7 +539,8 @@ async function iniciar(){
   $('tarefa').oncancel=e=>{if($('concluir').disabled)e.preventDefault()};
   await Promise.all(['400 30px Slab','900 30px Slab','400 30px Bevan'].map(f=>document.fonts.load(f,'Açúcar')));
   await document.fonts.ready;
-  if(location.hash==='#a4-48-colorido'){opcoes();$('size').value='1';$('ink').value='full'}
+  const atalho={'#a4-48-colorido':'1','#a4-53-colorido':'3','#a4-55-colorido':padrao}[location.hash];
+  if(atalho){opcoes();$('size').value=atalho;$('ink').value='full'}
   if($('dados').dataset.opcoes){
     const opcoesSalvas=JSON.parse($('dados').dataset.opcoes);
     $('paper').value=opcoesSalvas.paper;
