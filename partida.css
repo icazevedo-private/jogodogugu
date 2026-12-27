@@ -173,3 +173,7 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
 #turno .virando{position:relative;transform-style:preserve-3d}
 #turno .virando .back,#turno .virando .segredo{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 #turno .virando .back{position:absolute;inset:0;margin:auto;width:auto;height:100%;transform:rotateY(180deg);transition:none}
+
+#partida #teste-som{display:inline-flex;gap:5px;align-items:center;color:#ffdfaa}
+#teste-som svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:375px){#partida nav button,#partida nav a{font-size:12px}#partida nav{padding-inline:3px}}

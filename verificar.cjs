@@ -57,3 +57,15 @@ const app=fs.readFileSync(__dirname+'/index.html','utf8');
 assert.equal(app.match(/class="abrir-regras"/g).length,1);
 assert(!app.includes('b62c743b1c2e.html'));
 console.log('40 casas na ordem da foto, tabuleiro compartilhado e um único acesso ao manual.');
+
+for(let pos=0;pos<=40;pos++)for(let dado=1;dado<=6;dado++){
+  const prova=trilha.prova(pos,dado);
+  assert.equal(prova.numero,Math.min(40,pos+dado));
+  const casa=trilha.casas[prova.numero-1];
+  assert.equal(prova.k,casa.k);
+  assert.equal(prova.deck,({M:'mimica',D:'desenho',I:'dicas'})[casa.k]);
+}
+assert.equal(trilha.prova(0,2).deck,'desenho');
+assert.equal(trilha.prova(8,2).k,'L');
+assert.equal(trilha.prova(9,2).k,'X');
+console.log('A prova segue a casa destacada nas 246 combinações de posição e dado.');

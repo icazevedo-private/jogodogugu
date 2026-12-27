@@ -103,5 +103,12 @@ const Trilha = (() => {
       ${legenda()}${marca()}
     </svg>`;
   }
-  return {casas,svg};
+  // Largada = 0. O mesmo resultado define a marcação e a prova no app.
+  function prova(posicao,dado){
+    const numero=Math.min(casas.length,posicao+dado);
+    const {k,nome}=casas[numero-1];
+    const deck={M:'mimica',D:'desenho',I:'dicas'}[k];
+    return {numero,k,nome,deck};
+  }
+  return {casas,svg,prova};
 })();
