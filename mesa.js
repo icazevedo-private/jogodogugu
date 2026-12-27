@@ -85,7 +85,7 @@ function contagem(){
 }
 function ajustar() {
   if(leitura.hidden)return;
-  const area=$('.miolo'), lista=$('ol'), limite=carta.clientHeight*.89;
+  const area=$('.miolo'), lista=carta.querySelector('ol'), limite=carta.clientHeight*.89;
   lista.style.fontSize='';lista.style.lineHeight='';
   let tamanho=parseFloat(getComputedStyle(lista).fontSize);
   for(let i=0;area.offsetHeight>limite && i<24;i++){
@@ -103,7 +103,7 @@ function mostrar(revendo=false) {
   const miolo=$('.miolo');
   if (k!=='desenho') {
     miolo.innerHTML='<h3>'+c.tipo.toUpperCase()+'</h3>';
-    if (c.resposta) { miolo.insertAdjacentHTML('beforeend','<h4></h4>'); $("h4").textContent=c.resposta; }
+    if (c.resposta) { miolo.insertAdjacentHTML('beforeend','<h4></h4>'); miolo.querySelector("h4").textContent=c.resposta; }
   }
   const ol=document.createElement('ol');
   for(const [j,txt] of c.itens.entries()) {
@@ -183,7 +183,7 @@ $('#misturar').onclick=()=>confirmar('Reembaralhar tudo?','As 600 cartas voltam 
 $('#ultima').onclick=e=>abrir(null,e.currentTarget);
 const pedirFechamento=()=>confirmar('Guardar a carta?','Você ainda poderá consultá-la em “Última carta” até puxar a próxima.','Guardar',fechar);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!dialog.open&&estado.aberta){e.preventDefault();pedirFechamento()}
+  if(e.key==='Escape'&&!$('dialog[open]')&&estado.aberta){e.preventDefault();pedirFechamento()}
 });
 const alcance=()=>trilho.clientWidth-puxador.offsetWidth-10;
 function posicao(p,animar=false){
@@ -282,3 +282,16 @@ function prepararInstalacao(){
   atualizar();
 }
 prepararInstalacao();
+
+// Consultar o manual não muda a carta, a fila do baralho nem a última jogada.
+const regras = $('#regras'), manual = $('#manual');
+for (const botao of document.querySelectorAll('.abrir-regras')) {
+  botao.onclick = () => {
+    if (ocupado || toque || $('dialog[open]')) return;
+    const atual = estado.aberta && $('#regra-' + estado.ultima.k);
+    for (const secao of manual.querySelectorAll('details')) secao.open = secao === atual;
+    regras.showModal();
+    manual.scrollTop = 0;
+    if (atual) manual.scrollTop = atual.getBoundingClientRect().top - manual.getBoundingClientRect().top;
+  };
+}

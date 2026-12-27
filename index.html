@@ -43,6 +43,7 @@
 <linearGradient id="ouro" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff6bf"/><stop offset=".46" stop-color="#ffde80"/><stop offset="1" stop-color="#ffac45"/></linearGradient>
 <path id="brilho" d="M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14"/>
 <g id="raios" stroke-linecap="round" stroke="#fac56b" stroke-width="4"><path d="M-6 1l-21 -14M-12 18l-32 -2M-4 36l-21 10"/><g fill="#ffe3a4" stroke="none"><use href="#brilho" x="-4" y="-32"/><use href="#brilho" transform="translate(-50 45) scale(.57)"/></g></g>
+<symbol id="livro" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
 <symbol id="pilha" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
 <symbol id="asterisco" viewBox="-14 -14 28 28"><circle r="3"/><path id="petala" d="M0 -4 Q-5 -13 0 -13T0 -4"/><use href="#petala" transform="rotate(60)"/><use href="#petala" transform="rotate(120)"/><use href="#petala" transform="rotate(180)"/><use href="#petala" transform="rotate(240)"/><use href="#petala" transform="rotate(300)"/></symbol>
 <symbol id="canto" viewBox="0 0 100 100"><path fill="none" stroke="currentColor" d="M100 5H33Q33 33 5 33V100M76 10H38Q38 38 10 38V76"/><use href="#brilho" transform="translate(13 13) rotate(45) scale(.8)"/><circle cx="27" cy="5" r="1.8"/><circle cx="5" cy="27" r="1.8"/></symbol>
@@ -66,13 +67,17 @@
 <button id="ultima"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>Última carta</button>
 <button id="misturar"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Reembaralhar</button>
 </div>
+<div class="apoio">
+<button class="abrir-regras" aria-controls="regras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#livro"/></svg>Regras</button>
 <button id="instalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Instalar app</button>
+</div>
 </section>
 <section id="leitura" hidden aria-label="Carta aberta">
 <div id="rotulo"></div>
 <div id="espaco"><article id="carta" tabindex="-1"></article></div>
 <div id="trilho"><span>Deslize para guardar</span>
 <button id="puxador" aria-label="Guardar carta com confirmação"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
+<button class="abrir-regras" aria-controls="regras" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#livro"/></svg>Regras</button>
 </section>
 </main>
 <dialog aria-labelledby="pergunta"><form method="dialog"><h3 id="pergunta"></h3><p id="detalhe"></p><div><button value="cancel" autofocus>Cancelar</button><button value="ok" id="sim"></button></div></form></dialog>
@@ -84,6 +89,74 @@
     <p>Ative <strong>Abrir como App da Web</strong>, se aparecer, e toque em <strong>Adicionar</strong>.</p>
     <div><button value="ocultar">Já instalei</button><button value="fechar" autofocus>Entendi</button></div>
   </form>
+</dialog>
+<dialog id="regras" aria-labelledby="titulo-regras">
+  <header>
+    <h3 id="titulo-regras">Regras do jogo</h3>
+    <form method="dialog"><button aria-label="Fechar regras" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+  </header>
+  <div id="manual" tabindex="0" role="region" aria-label="Manual do jogo">
+    <div class="ficha"><span>4 a 8 participantes<sup>†</sup></span><span>A partir de 10 anos</span></div>
+    <h4>Objetivo</h4>
+    <p>Fazer o peão da própria equipe ser o primeiro a percorrer todo o trajeto do tabuleiro. Os peões são movimentados quando os jogadores conseguem se fazer entender através de desenhos, mímicas ou quando adivinham corretamente o conteúdo das cartas, dentro do tempo da ampulheta.</p>
+
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pilha"/></svg>Preparação do jogo</summary>
+      <h4>Componentes</h4>
+      <p>3 baralhos de 72 cartas cada, 1 tabuleiro, 1 dado, 2 peões e 1 ampulheta.</p>
+      <aside><strong>No app</strong>, cada baralho tem 200 cartas e já vem embaralhado.</aside>
+      <p>Os jogadores devem ser divididos em duas equipes. Em caso de número ímpar, não importa que uma equipe fique com um jogador a mais que a outra.</p>
+      <p>Embaralhe cada um dos três baralhos separadamente e coloque-os no centro da mesa, com a face virada para baixo. Providencie lápis e papel para as duas equipes.</p>
+      <p>Cada equipe escolhe um peão e o coloca na casa inicial do tabuleiro. Em seguida, segundo um critério qualquer, as equipes devem estabelecer quais jogadores serão os primeiros e qual a ordem de rodízio, de forma que a cada vez de jogar as equipes alternem seus jogadores. Cada equipe joga o dado uma vez e quem tirar o número maior começa o jogo.</p>
+      <h4>O jogo</h4>
+      <p>Na sua vez de jogar, cada participante deverá agir de acordo com a casa onde estiver o peão de sua equipe. Veja explicação abaixo.</p>
+    </details>
+    <details id="regra-mimica">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="3"/><ellipse cx="17.5" cy="15.5" rx="3.5" ry="3"/></svg>Mímica</summary>
+      <p>Se o peão de sua equipe estiver nesta casa, jogue o dado e pegue uma carta do baralho de <strong>mímica</strong>, sem que os outros vejam seu conteúdo. As cartas deste baralho vão trazer, no alto, o tipo de mímica que você vai ter que fazer: mímica de um nome de filme ou de um nome de música. Informe à sua equipe qual tipo de mímica você vai fazer.</p>
+      <p>Nesse momento, a ampulheta deve ser virada para marcar o tempo. O número sorteado no dado indica o número do filme ou música da carta, que você deve transmitir à sua equipe, através de mímica. Você pode pular, dançar, bater palmas, ou o que a sua imaginação inventar, menos falar ou emitir qualquer som.</p>
+      <p>Se a sua equipe adivinhar o nome da música ou do filme dentro do tempo da ampulheta, avance com o seu peão o número marcado no dado (mesmo número da mímica realizada). A casa onde o peão cair indica o tipo da próxima jogada de sua equipe.</p>
+      <p>Se a equipe não adivinhar, o peão não sai do lugar e na próxima vez de jogar, o próximo participante de sua equipe pegará uma carta de <strong>mímica</strong> novamente. Em ambos os casos, a carta utilizada é colocada embaixo das outras do mesmo baralho.</p>
+      <p class="destaque"><strong>Importante:</strong> Não se deve ler o conteúdo das cartas antes do jogo, para que as próximas partidas sejam ainda mais emocionantes. Se, ao jogar o dado, você obtiver, por exemplo, o número 3, leia apenas a palavra ou expressão referente a este número, e não as outras cinco pertencentes à carta.</p>
+    </details>
+    <details id="regra-desenho">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l5-1L21 7a3 3 0 0 0-4-4L4 16zM14 6l4 4M4 16l4 4"/></svg>Desenho <svg class="estrela" aria-label="e asterisco" role="img"><use href="#asterisco"/></svg></summary>
+      <p>Nesta casa, o procedimento é igual ao da casa de <strong>mímica</strong>. Só que, desta vez, você vai transmitir a palavra ou expressão através de desenhos. Não precisa ser especialista, o que vale é a criatividade. Você não pode usar números, letras ou comunicação verbal com sua equipe enquanto estiver desenhando.</p>
+      <p class="destaque"><strong>Atenção:</strong> Se a palavra a ser desenhada vier acompanhada de um asterisco, a jogada será diferente. Neste caso, você mostra a palavra ao próximo jogador da outra equipe. <strong>Então, vocês dois desenharão a palavra, cada um para sua equipe.</strong> A equipe que adivinhar primeiro avançará seu peão no tabuleiro o número de casas que o dado estiver marcando. Então, será a vez da equipe que iria jogar em seguida.</p>
+    </details>
+    <details id="regra-dicas">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17h6c0-4 4-4 4-9a7 7 0 1 0-14 0c0 5 4 5 4 9ZM10 21h4M12 17v-6m-2-2 2 2 2-2"/></svg>Dicas</summary>
+      <p>Quando for sua vez de jogar e o peão de sua equipe estiver nesta casa, um jogador da outra equipe tira uma carta do baralho de <strong>dicas</strong> e vai dizer se elas são sobre uma pessoa, lugar ou coisa. Então, você vai ter seis chances (dicas) para adivinhar sobre quem ou o que é a carta.</p>
+      <p>O jogador adversário lerá as dicas na ordem em que aparecem na carta (de 1 a 6). A cada dica lida você pode dar um palpite. É você quem decide quando quer mais dicas. Mas lembre-se: você só tem o tempo da ampulheta para adivinhar o conteúdo da carta. A sua equipe não pode dar palpites ou tentar ajudar. Só depende de você!</p>
+      <p>Como para pegar a carta de dicas você não jogou o dado, veja na tabela abaixo como avançar com o seu peão:</p>
+      <table aria-label="Avanço na casa de Dicas">
+        <thead><tr><th scope="col">Número de dicas usadas</th><th scope="col">Número de casas a avançar</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>6</td></tr>
+          <tr><td>2</td><td>5</td></tr>
+          <tr><td>3</td><td>4</td></tr>
+          <tr><td>4</td><td>3</td></tr>
+          <tr><td>5</td><td>2</td></tr>
+          <tr><td>6</td><td>1</td></tr>
+        </tbody>
+      </table>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8L4 5m0 6V5h6m2 8 8-8m-6 0h6v6"/></svg>Livre e Desafio</summary>
+      <p><strong>Livre:</strong> Se o peão de sua equipe estiver nesta casa, você pode escolher se quer fazer mímica ou se prefere desenhar. Então, é só seguir as regras da casa <strong>mímica</strong> ou <strong>desenho</strong>.</p>
+      <p><strong>Desafio:</strong> Quando o peão de sua equipe estiver na casa <strong>desafio</strong>, prepare-se: a equipe adversária vai decidir se você irá fazer mímica ou desenhar.</p>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V4c7-5 8 4 15 0v10c-7 4-8-5-15 0"/></svg>Final do jogo</summary>
+      <p>Vence a equipe que chegar com seu peão ao final do tabuleiro em primeiro lugar e acertar o último desenho.</p>
+    </details>
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Variação</summary>
+      <p>Pode-se estabelecer que, quando o jogador comprar uma carta do baralho de <strong>mímica</strong>, ele poderá cantarolar a música, sem usar a letra. Poderá usar lá-lá-lá, na-na-na, ou qualquer coisa semelhante. Poderá também usar expressões do tipo “tum-tum-tum”, ou tentar imitar o barulho de chuva (“chuá”), trovões (“cabrum”), etc. Tudo isso deve ser combinado antes de se começar o jogo.</p>
+    </details>
+    <footer>Bom divertimento!</footer>
+    <small>† Transcrição do manual da caixa. A fita cobre o número mínimo de participantes e parte do texto inicial. A leitura de “4 a 8” e algumas palavras foram reconstituídas pelo contexto.</small>
+  </div>
 </dialog>
 <div id="aviso" role="status"></div>
 </body></html>
