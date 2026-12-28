@@ -259,7 +259,7 @@
     botao.setAttribute('aria-expanded',String(!oculta));
     botao.querySelector('span').textContent=oculta?'Mostrar carta':'Ocultar carta';
     const dica=painel.querySelector('[data-acao="dica"]');
-    if(dica)dica.disabled=oculta||!!(jogo.tempo&&Date.now()>=r.limite);
+    if(dica)dica.disabled=oculta;
   }
   const estrela='<svg class="sinal" role="img" aria-label="Asterisco"><use href="#asterisco"/></svg>';
   function frente(card,numero){
@@ -408,7 +408,6 @@
     if(!falta){
       clearInterval(intervalo);
       contador.parentElement.classList.add('esgotado');
-      const b=$('[data-acao="dica"]');if(b)b.disabled=true;
       if(!r.avisada){
         r.avisada=true;salvar();
         if(restante>-3000)apitar();
@@ -553,7 +552,7 @@
       exibirFace();
     }else if(a==='papel')desenhar();
     else if(a==='dica'){
-      if(turno().usadas<6&&(!jogo.tempo||Date.now()<turno().limite)){
+      if(!turno().oculta&&turno().usadas<6){
         turno().usadas++;
         atualizar();
         painel.querySelector('[data-acao="dica"]')?.focus({preventScroll:true});
