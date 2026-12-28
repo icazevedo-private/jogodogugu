@@ -139,7 +139,7 @@ article>svg{width:100%;height:auto;display:block}
 <p id="orientacao"></p>
 <p id="duplex"></p>
 <p id="mista" hidden>Na A4, separe primeiro os dois blocos pelas guias da frente.</p>
-<p id="sangria" hidden>O fundo do verso passa 5 mm das bordas laterais externas. Corte pelas guias da frente.</p>
+<p id="sangria" hidden>O fundo do verso tem 5 mm de sangria nos quatro lados externos. Corte pelas guias da frente.</p>
 <p>Teste uma folha primeiro. A linha no rodapé deve medir 50 mm. Confira o alinhamento contra a luz antes de cortar.</p>
 <button id="offline" hidden>Salvar HTML para uso offline</button><p id="edicao" hidden>Cópia offline. Para usar cartas atualizadas, baixe uma nova cópia.</p>
 <details><summary>Papel e acabamento</summary>
@@ -280,7 +280,7 @@ function verso(c,w,h,cor){
   return '<g fill="'+tinta+'" transform="translate('+((w-350*s)/2)+' '+((h-500*s)/2)+') scale('+s+')">'+a+'</g>';
 }
 let cfg,indice=0,face='front',grande=false,pronto=false;
-const sangriaLateral=50; // 5 mm em cada borda lateral externa
+const sangriaExterna=50; // 5 mm em cada borda externa
 const vao=60; // Preserve as posições de corte das frentes A4 já impressas.
 // Coordenadas em décimos de milímetro. As marcas, o desenho e o verso
 // compartilham os mesmos blocos, inclusive na última folha incompleta.
@@ -325,9 +325,11 @@ function pagina(n,lado){
         const ultimaDaFila=(j+1)%nx===0||j+1===ocupadas;
         // No vão interno da A4, divida os 6 mm sem sobrepor baralhos diferentes.
         const interna=blocos.length>1&&xx===xInicio&&bloco===blocos[0]&&colunasUsadas===nx;
-        const esq=xx-(ultimaDaFila?(interna?vao/2:sangriaLateral):0);
-        const dir=xx+dx+(j%nx===0?(giro?vao/2:sangriaLateral):0);
-        const topo=yy-(yy===y?10:0),fim=yy+dy+(yy+dy===yFim?10:0);
+        const esq=xx-(ultimaDaFila?(interna?vao/2:sangriaExterna):0);
+        const dir=xx+dx+(j%nx===0?(giro?vao/2:sangriaExterna):0);
+        // A última carta de cada coluna pode ficar uma fileira acima das demais.
+        const topo=yy-(j<nx?sangriaExterna:0);
+        const fim=yy+dy+(j+nx>=ocupadas?sangriaExterna:0);
         campos[c.k]=(campos[c.k]||'')+'M'+esq+' '+topo+'H'+dir+'V'+fim+'H'+esq+'Z';
       }
     }
@@ -338,7 +340,10 @@ function pagina(n,lado){
     svg+='<g class="slot" data-card="'+c.k+'-'+c.numero+'" transform="'+posicoes[j]+'">'+(costas?verso(c,w,h,cor):frente(c,w,h))+'</g>';
   });
   if(linhas)svg+='<path d="'+linhas+'" fill="none" stroke="#aaa" stroke-width="1"/><path d="'+marcas+'" fill="none" stroke="#444" stroke-width="1.6"/>';
-  const x0=blocos[0].x,y=H-blocos[0].y+35,rotulo=costas?'VERSO':'FRENTE';
+  // Mantenha o texto fora da sangria, inclusive nos formatos personalizados.
+  const recuo=costas&&cor==='full'?sangriaExterna+25:35;
+  const x0=blocos[0].x,y=H-blocos[0].y+recuo,rotulo=costas?'VERSO':'FRENTE';
+  if(y>H-20)return '<article>'+svg+'</svg></article>';
   const grupos=[...new Set(lote.map(c=>nomes[c.k]))].join(' / ');
   svg+='<g fill="#555">'+texto(grupos+'   ·   '+rotulo+'   ·   '+(n+1)+' / '+total,x0+17,y,19);
   if(!costas||cfg.modo==='back'){
