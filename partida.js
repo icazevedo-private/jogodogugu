@@ -236,16 +236,16 @@
         if(previa){
           if(dicas)miolo+=`<p>Diga só “${card.tipo}”.<br>Um palpite por dica, sem ajuda.</p>`;
           miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo':'Iniciar rodada');
-          if(r.deck==='desenho'&&!duelo)miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
+          if(r.deck==='desenho')miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
         }else{
-          if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
+          if(r.deck==='desenho')miolo+=botao('papel','Desenhar na tela','secundario');
           if(dicas)miolo+=r.usadas<6?botao('dica','Revelar dica '+(r.usadas+1)+' de 6','secundario'):'<button disabled class="secundario">Todas as dicas reveladas</button>';
           if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
           else miolo+=botao(String(jogo.vez),(dicas?times[jogo.vez]+' acertou':'Acertou')+(final?'':' · +'+Math.min(passos(r),fim-jogo.pos[jogo.vez])));
           miolo+=botao('errou',duelo?'Ninguém acertou':dicas?'Encerrar sem acerto':'Não acertou','secundario');
         }
       }
-      if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, no papel.</span></div></div>`+miolo;
+      if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, na tela ou no papel.</span></div></div>`+miolo;
     }
     painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
     if(aberta())exibirFace();
