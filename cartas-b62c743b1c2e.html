@@ -144,7 +144,7 @@ article>svg{width:100%;height:auto;display:block}
 <details><summary>Papel e acabamento</summary>
 <p><b>Para economizar</b>, use opaline branco de 240 g/m². Confirme se a impressora aceita essa gramatura nas duas faces.</p>
 <p><b>Para um toque mais liso</b>, peça à gráfica couchê de 300 g/m² com laminação fosca dos dois lados. Solicite corte reto pelas guias da frente.</p>
-<p>A carta original mede 53 × 75 mm. Para sleeves que aceitam cartas de 55 × 77 mm, teste uma folha nesse tamanho antes de imprimir o conjunto.</p>
+<p>A carta original mede 53 × 75 mm. As medidas do seletor são as da carta cortada. Se for usar sleeves, teste uma carta no protetor antes de imprimir o conjunto.</p>
 </details>
 </aside>
 <div class="viewer">
@@ -174,7 +174,7 @@ const $=id=>document.getElementById(id);
 const nomes={mimica:'Mímica',desenho:'Desenho',dicas:'Dicas'};
 const cores={mimica:'#b13848',desenho:'#146771',dicas:'#59422d'};
 const fundos={mimica:'#eea48d',desenho:'#a3cec0',dicas:'#d9c59e'};
-const formatos=[[39,55],[48,69],[63,88],[53,75,'original'],[55,77,'sleeves']];
+const formatos=[[39,55],[48,69],[63,88],[53,75,'original'],[55,77,'sleeves'],[55,76]];
 const padrao='4';
 const chaves=Object.keys(nomes);
 const campos=['paper','size','deck','ink','side','largura','altura',
@@ -342,7 +342,7 @@ function pagina(n,lado){
 function grade(w,h){
   const a4=$('paper').value==='4';
   // Duas colunas normais e uma girada. O vão de 6 mm separa as guias de corte.
-  if(a4&&((w===550&&h===770)||(w===530&&h===750))){
+  if(a4&&((w===550&&(h===760||h===770))||(w===530&&h===750))){
     const W=2100,H=2970,x=(W-2*w-h-60)/2,y=(H-5*w)/2;
     return {W,H,cap:11,blocos:[
       {x,y,nx:2,ny:3,giro:false},
@@ -594,7 +594,7 @@ window.addEventListener('afterprint',()=>{prova=false;$('papel').replaceChildren
 window.addEventListener('resize',dimensionar);
 function opcoes(){
   const antes=$('size').value||padrao;
-  $('size').replaceChildren(...[4,3,0,1,2].map(i=>{
+  $('size').replaceChildren(...[4,5,3,0,1,2].map(i=>{
     const [w,h,nome]=formatos[i];
     const rotulo=w+' × '+h+' mm'+(nome?' ('+nome+')':'');
     return new Option(rotulo+' · '+grade(w*10,h*10).cap+'/folha',i);
@@ -611,7 +611,7 @@ async function iniciar(){
   $('tarefa').oncancel=e=>{if($('concluir').disabled)e.preventDefault()};
   await Promise.all(['400 30px Slab','900 30px Slab','400 30px Bevan'].map(f=>document.fonts.load(f,'Açúcar')));
   await document.fonts.ready;
-  const atalho={'#a4-48-colorido':'1','#a4-53-colorido':'3','#a4-55-colorido':padrao}[location.hash];
+  const atalho={'#a4-48-colorido':'1','#a4-53-colorido':'3','#a4-55-colorido':padrao,'#a4-55x76-colorido':'5'}[location.hash];
   if(atalho){opcoes();$('size').value=atalho;$('ink').value='full'}
   if($('dados').dataset.opcoes){
     const opcoesSalvas=JSON.parse($('dados').dataset.opcoes);
