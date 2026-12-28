@@ -151,7 +151,7 @@
   };
   function reiniciar(){
     confirmar('Nova partida?','As duas equipes voltam ao início. O histórico do modo só de cartas fica preservado.','Recomeçar',()=>{
-      zerarQuadro();jogo=novo();atualizar();
+      pararAlarme();zerarQuadro();jogo=novo();atualizar();
     });
   }
   $('#reiniciar').onclick=reiniciar;
@@ -223,13 +223,21 @@
       }else{
         const previa=jogo.fase==='previa';
         if(!dicas)chamada=nomes[r.deck]+' · Item '+r.dado;
-        miolo=frente(card,dicas?(previa?0:r.usadas):r.dado);
+        const oculta=!previa&&r.oculta;
+        miolo=`<div id="carta-turno" class="virando ${r.deck}${oculta?' de-costas':''}">
+          ${verso(r.deck,'tabuleiro')}
+          ${frente(card,dicas?(previa?0:r.usadas):r.dado)}
+        </div>`;
         if(previa){
           if(dicas)miolo+=`<p>Diga só “${card.tipo}”.<br>Um palpite por dica, sem ajuda.</p>`;
           miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo · '+duracao(jogo.tempo):'Mostrar primeira dica');
           if(r.deck==='desenho'&&!duelo)miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
         }else{
+          miolo+='<div class="controle-turno">';
           if(jogo.tempo)miolo+='<div class="ampulheta"><span id="segundos" role="timer"></span><progress aria-label="Tempo restante" id="progresso" max="'+jogo.tempo+'"></progress></div>';
+          miolo+=`<button data-acao="virar" aria-controls="carta-turno" class="secundario">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M3 3L21 21"/></svg>
+            <span></span></button></div>`;
           if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
           if(dicas)miolo+=r.usadas<6?botao('dica','Revelar dica '+(r.usadas+1)+' de 6','secundario'):'<button disabled class="secundario">Todas as dicas reveladas</button>';
           if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
@@ -240,7 +248,18 @@
       if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, no papel.</span></div></div>`+miolo;
     }
     painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
+    if(jogo.fase==='jogando')exibirFace();
     if(contando()){intervalo=setInterval(tick,150);tick()}
+  }
+  function exibirFace(){
+    const r=turno(), oculta=!!r.oculta;
+    const carta=$('#carta-turno'), botao=painel.querySelector('[data-acao="virar"]');
+    carta.classList.toggle('de-costas',oculta);
+    carta.querySelector('.segredo').inert=oculta;
+    botao.setAttribute('aria-expanded',String(!oculta));
+    botao.querySelector('span').textContent=oculta?'Mostrar carta':'Ocultar carta';
+    const dica=painel.querySelector('[data-acao="dica"]');
+    if(dica)dica.disabled=oculta||!!(jogo.tempo&&Date.now()>=r.limite);
   }
   const estrela='<svg class="sinal" role="img" aria-label="Asterisco"><use href="#asterisco"/></svg>';
   function frente(card,numero){
@@ -256,23 +275,17 @@
     return `<article class="segredo frente-sorteada${dicas?' pistas':''}">
       <header>${card.tipo.toLocaleUpperCase('pt-BR')}</header>${resposta}${itens}<footer>${card.numero}</footer></article>`;
   }
-  // Só virar ao revelar. Retomar uma partida ou pedir outra dica mantém a frente.
-  function virarCarta(deck){
-    const frente=painel.querySelector('.segredo');
-    if(reduce.matches||!frente?.animate)return;
-    const giro=document.createElement('div');
-    giro.className='virando '+deck;
-    giro.innerHTML=verso(deck,'tabuleiro');
-    frente.replaceWith(giro);
-    giro.append(frente);
-    const animacao=giro.animate([
+  // O giro de entrada só ocorre ao revelar a carta pela primeira vez.
+  function virarCarta(){
+    const giro=$('#carta-turno');
+    if(reduce.matches||!giro?.animate)return;
+    giro.animate([
       {transform:'perspective(1050px) translateY(14px) scale(.83) rotate(-5deg) rotateY(-180deg)'},
       {transform:'perspective(1050px) translateY(-5px) scale(.97) rotate(-3deg) rotateY(-158deg)',offset:.24},
       {transform:'perspective(1050px) translateY(-10px) scale(1.03) rotate(1deg) rotateY(-90deg)',offset:.5},
       {transform:'perspective(1050px) translateY(-2px) scale(1.01) rotate(1deg) rotateY(5deg)',offset:.86},
       {transform:'perspective(1050px) translateY(0) scale(1) rotate(0deg) rotateY(0deg)'}
     ],{duration:610,easing:'ease-in-out'});
-    animacao.finished.then(()=>giro.replaceWith(frente),()=>giro.replaceWith(frente));
   }
   // Liberar o áudio no próprio gesto, inclusive ao retomar uma partida.
   let som;
@@ -347,20 +360,41 @@
     pulo.start(t);
     pulo.stop(t+.13);
   }
+  let alarme;
+  function pararAlarme(){
+    if(!alarme)return;
+    const t=som.currentTime;
+    alarme.volume.gain.cancelScheduledValues(t);
+    alarme.volume.gain.setTargetAtTime(0,t,.005);
+    alarme.sirene.stop(t+.03);
+    alarme=null;
+  }
   function apitar(){
     if(!som||som.state!=='running')return;
-    const agora=som.currentTime;
-    for(let i=0;i<3;i++){
-      const inicio=agora+i*.26, bip=som.createOscillator(),volume=som.createGain();
-      bip.frequency.value=880;
+    pararAlarme();
+    const sirene=som.createOscillator(),volume=som.createGain(),agora=som.currentTime;
+    alarme={sirene,volume};
+    // Um só oscilador em escala cheia, com rampas curtas para evitar estalos.
+    sirene.type='sine';
+    sirene.connect(volume).connect(som.destination);
+    let fim;
+    for(let i=0;i<7;i++){
+      const inicio=agora+i*.32, grave=i%2===0;
+      fim=inicio+(i===6 ? .6 : .24);
+      sirene.frequency.setValueAtTime(grave?1450:2350,inicio);
+      sirene.frequency.linearRampToValueAtTime(grave?2350:1450,fim);
       volume.gain.setValueAtTime(0,inicio);
-      volume.gain.linearRampToValueAtTime(.22,inicio+.012);
-      volume.gain.setValueAtTime(.22,inicio+.13);
-      volume.gain.linearRampToValueAtTime(0,inicio+.18);
-      bip.connect(volume).connect(som.destination);
-      bip.start(inicio);
-      bip.stop(inicio+.19);
+      volume.gain.linearRampToValueAtTime(1,inicio+.012);
+      volume.gain.setValueAtTime(1,fim-.02);
+      volume.gain.linearRampToValueAtTime(0,fim);
     }
+    sirene.onended=()=>{
+      sirene.disconnect();
+      volume.disconnect();
+      if(alarme?.sirene===sirene)alarme=null;
+    };
+    sirene.start(agora);
+    sirene.stop(fim);
   }
   function tick(){
     if(!contando())return;
@@ -460,6 +494,7 @@
     const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
     const detalhe=ganhou<0?'Ninguém avança.':vence?'Este acerto vale a vitória.':`O peão avança ${destino-n} ${destino-n===1?'casa':'casas'}.`;
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{
+      pararAlarme();
       jogo.anterior={pos:[...jogo.pos],vez:jogo.vez,rodada:r,texto};
       jogo.fase=vence?'fim':'vez';
       jogo.vez=vence?ganhou:1-jogo.vez;
@@ -490,7 +525,7 @@
       confirmar('Desfazer a jogada?','Os peões voltarão às casas anteriores. A mesma carta voltará à mesa com o tempo reiniciado.','Desfazer',()=>{
         const {pos,vez,rodada}=jogo.anterior;
         Object.assign(jogo,{pos,vez,rodada,anterior:null,fase:'preparar'});
-        zerarQuadro();rodada.usadas=1;delete rodada.limite;delete rodada.avisada;atualizar();
+        zerarQuadro();rodada.usadas=1;delete rodada.limite;delete rodada.avisada;delete rodada.oculta;atualizar();
       });
     }else if(jogo.fase==='vez'&&(a==='rolar'||a==='dicas')){
       definirProva(provaDaVez().k==='I'?null:rolarDado());
@@ -502,7 +537,7 @@
     else if(a==='revelar'){
       jogo.fase=(jogo.tempo||turno().deck==='dicas')?'previa':'jogando';
       atualizar();
-      virarCarta(turno().deck);
+      virarCarta();
     }else if((a==='iniciar'||a==='iniciar-papel')&&jogo.fase==='previa'){
       if(jogo.tempo){
         prepararSom();
@@ -511,6 +546,10 @@
       jogo.fase='jogando';
       atualizar();
       if(a==='iniciar-papel')desenhar();
+    }else if(a==='virar'&&jogo.fase==='jogando'){
+      turno().oculta=!turno().oculta;
+      salvar();
+      exibirFace();
     }else if(a==='papel')desenhar();
     else if(a==='dica'){
       if(turno().usadas<6&&(!jogo.tempo||Date.now()<turno().limite)){

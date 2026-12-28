@@ -172,9 +172,16 @@ body:has(#rascunho[open],#lupa[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
   .dado.rolando{animation:rolar .72s ease-out}
 }
-#turno .virando{position:relative;transform-style:preserve-3d}
+#turno .virando{position:relative;margin:16px 0;transform-style:preserve-3d;transform:perspective(1050px) rotateY(0deg);transition:transform .48s cubic-bezier(.4,0,.2,1)}
+#turno .virando.de-costas{transform:perspective(1050px) rotateY(180deg)}
+#turno .virando .segredo{margin:0}
 #turno .virando .back,#turno .virando .segredo{-webkit-backface-visibility:hidden;backface-visibility:hidden}
-#turno .virando .back{position:absolute;inset:0;margin:auto;width:auto;height:100%;transform:rotateY(180deg);transition:none}
+#turno .virando .back{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;transform:rotateY(180deg);transition:none;border-radius:6px;box-shadow:0 3px var(--edge),0 9px 16px #11163557}
+#turno .controle-turno{display:flex;gap:12px;align-items:center;justify-content:center;margin:12px 0}
+#turno .controle-turno .ampulheta{margin:0;flex:1;min-width:0;padding-inline:5px;gap:7px}
+#turno .controle-turno button{display:flex;align-items:center;justify-content:center;gap:7px;width:148px;min-height:44px;margin:0;padding:8px;font-size:15px}
+#turno [aria-expanded=false] .risco{display:none}
+#turno .controle-turno .esgotado{font-size:15px;text-align:center;justify-content:center}
 
 #partida #teste-som{display:inline-flex;gap:5px;align-items:center;color:#ffdfaa}
 #teste-som svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}

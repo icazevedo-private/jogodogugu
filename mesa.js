@@ -4,6 +4,7 @@ const nomes = {mimica:'Mímica', desenho:'Desenho', dicas:'Dicas'};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const mesa = $('#mesa'), leitura = $('#leitura'), carta = $('#carta');
 const trilho = $('#trilho'), puxador = $('#puxador'), dialog = $('dialog');
+const umaPorVez = $('#uma-por-vez'), controleItens = $('#controle-itens'), maisDicas = $('#mais-dicas');
 let estado, ocupado = false, origem, acao, timer, toque, bloqueiaClick = false;
 function aviso(txt) {
   clearTimeout(timer);
@@ -83,7 +84,7 @@ function contagem(){
 }
 function ajustar() {
   if(leitura.hidden)return;
-  const area=$('.miolo'), lista=carta.querySelector('ol'), limite=carta.clientHeight*.89;
+  const area=carta.querySelector('.miolo'), lista=carta.querySelector('ol'), limite=carta.clientHeight*.89;
   lista.style.fontSize='';lista.style.lineHeight='';
   let tamanho=parseFloat(getComputedStyle(lista).fontSize);
   for(let i=0;area.offsetHeight>limite && i<24;i++){
@@ -91,27 +92,61 @@ function ajustar() {
     lista.style.fontSize=tamanho+'px';
   }
 }
+function selecionarItem(numero){
+  const ultima=estado.ultima, dicas=ultima.k==='dicas';
+  if(ultima.opcao!==numero){
+    ultima.opcao=numero;
+    guardar();
+  }
+  carta.querySelectorAll('li').forEach((linha,j)=>{
+    const atual=j+1===numero, visivel=atual||(dicas&&j<numero);
+    linha.classList.toggle('selecionada',atual);
+    linha.classList.toggle('borrada',!visivel);
+    for(const el of linha.querySelectorAll('span,svg'))el.toggleAttribute('inert',!visivel);
+    const botao=linha.querySelector('button');
+    if(botao)botao.setAttribute('aria-pressed',String(atual));
+  });
+  if(dicas){
+    maisDicas.disabled=numero===6;
+    maisDicas.textContent=numero===6?'Todas as dicas reveladas':'Revelar dica '+(numero+1)+' de 6';
+  }
+}
+maisDicas.onclick=()=>selecionarItem(estado.ultima.opcao+1);
 function mostrar(revendo=false) {
   const {k,i}=estado.ultima, c=baralhos[k][i];
   mesa.hidden=true;
   leitura.hidden=false;
+  controleItens.hidden=!estado.umaPorVez;
+  controleItens.querySelector('span').hidden=k==='dicas';
+  maisDicas.hidden=k!=='dicas';
   $('#rotulo').textContent=(revendo?'Última carta · ':'')+nomes[k];
   carta.className=k;
   carta.innerHTML=verso(k,'ativa')+'<div class="front"><div class="miolo"></div><div class="numero">'+c.numero+'</div></div>';
-  const miolo=$('.miolo');
+  const miolo=carta.querySelector('.miolo');
   if (k!=='desenho') {
     miolo.innerHTML='<h3>'+c.tipo.toUpperCase()+'</h3>';
     if (c.resposta) { miolo.insertAdjacentHTML('beforeend','<h4></h4>'); miolo.querySelector("h4").textContent=c.resposta; }
   }
   const ol=document.createElement('ol');
+  if(estado.umaPorVez)ol.setAttribute('aria-live','polite');
   for(const [j,txt] of c.itens.entries()) {
     const item=document.createElement('li');
     item.innerHTML='<b aria-hidden="true">'+(j+1)+'</b><span></span>';
     item.querySelector('span').textContent=k==='dicas'?txt:txt.toLocaleUpperCase('pt-BR');
     if (c.asteriscos?.includes(j+1)) item.insertAdjacentHTML('beforeend','<svg aria-label="asterisco" role="img"><use href="#asterisco"/></svg>');
+    if(estado.umaPorVez&&k!=='dicas'){
+      const botao=document.createElement('button');
+      botao.setAttribute('aria-label','Opção '+(j+1));
+      botao.onclick=()=>selecionarItem(j+1);
+      item.append(botao);
+    }
     ol.append(item);
   }
   miolo.append(ol);
+  if(estado.umaPorVez){
+    const anterior=estado.ultima.opcao;
+    selecionarItem(anterior||(k==='dicas'?1:1+Math.floor(Math.random()*6)));
+  }
   ajustar();
   carta.focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -175,7 +210,7 @@ function confirmar(titulo,detalhe,ok,fn) {
 }
 dialog.onclose=()=>{if(dialog.returnValue==='ok')acao()};
 $('#misturar').onclick=()=>confirmar('Reembaralhar tudo?','As 600 cartas voltam aos baralhos. Isso apaga o progresso e a última carta deste aparelho.','Reembaralhar',()=>{
-  estado=novoJogo();guardar();contagem();aviso('Baralhos embaralhados!');
+  estado={...novoJogo(),umaPorVez:estado.umaPorVez};guardar();contagem();aviso('Baralhos embaralhados!');
   if(!reduce.matches)document.querySelectorAll('.deck').forEach((d,i)=>d.animate([{transform:'none'},{transform:'translateY(-14px) rotate(-5deg)'},{transform:'none'}],{duration:380,delay:i*80}));
 });
 $('#ultima').onclick=e=>abrir(null,e.currentTarget);
@@ -214,6 +249,11 @@ puxador.onclick=e=>{if(!bloqueiaClick||e.detail===0)pedirFechamento()};
 window.addEventListener('resize',()=>{cancelar();ajustar()});
 document.fonts.ready.then(ajustar);
 estado=recuperar();
+umaPorVez.checked=!!estado.umaPorVez;
+umaPorVez.onchange=()=>{
+  estado.umaPorVez=umaPorVez.checked;
+  guardar();
+};
 contagem();
 if(estado.aberta)mostrar(estado.aberta==='rever');
 document.body.classList.remove('retomando');

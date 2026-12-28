@@ -81,6 +81,7 @@
   <button class="deck desenho" disabled aria-label="Desenho"><span class="stack"></span><span class="quant"></span></button>
   <button class="deck dicas" disabled aria-label="Dicas"><span class="stack"></span><span class="quant"></span></button>
 </div>
+<label class="opcao-unica"><input type="checkbox" role="switch" id="uma-por-vez" autocomplete="off">Revelar uma opção por vez</label>
 <div class="controles">
 <button id="ultima"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>Última carta</button>
 <button id="misturar"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 2-3 4-3h3m-4-4 4 4-4 4"/></svg>Reembaralhar</button>
@@ -94,6 +95,10 @@
 <section id="leitura" hidden aria-label="Carta aberta">
 <div id="rotulo"></div>
 <div id="espaco"><article id="carta" tabindex="-1"></article></div>
+<div id="controle-itens" hidden>
+  <span>Toque no número para trocar de opção.</span>
+  <button id="mais-dicas" aria-controls="carta"></button>
+</div>
 <div id="trilho"><span>Deslize para guardar</span>
 <button id="puxador" aria-label="Guardar carta com confirmação"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
 </section>
