@@ -223,21 +223,21 @@
       }else{
         const previa=jogo.fase==='previa';
         if(!dicas)chamada=nomes[r.deck]+' · Item '+r.dado;
-        const oculta=!previa&&r.oculta;
+        const oculta=r.oculta;
         miolo=`<div id="carta-turno" class="virando ${r.deck}${oculta?' de-costas':''}">
           ${verso(r.deck,'tabuleiro')}
           ${frente(card,dicas?(previa?0:r.usadas):r.dado)}
         </div>`;
+        miolo+='<div class="controle-turno">';
+        if(jogo.tempo)miolo+=`<div class="ampulheta"><span id="segundos" role="timer">${duracao(jogo.tempo)}</span><progress aria-label="Tempo restante" id="progresso" max="${jogo.tempo}" value="${jogo.tempo}"></progress></div>`;
+        miolo+=`<button data-acao="virar" aria-controls="carta-turno" class="secundario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M3 3L21 21"/></svg>
+          <span></span></button></div>`;
         if(previa){
           if(dicas)miolo+=`<p>Diga só “${card.tipo}”.<br>Um palpite por dica, sem ajuda.</p>`;
-          miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo · '+duracao(jogo.tempo):'Mostrar primeira dica');
+          miolo+=botao('iniciar',jogo.tempo?'Iniciar tempo':'Iniciar rodada');
           if(r.deck==='desenho'&&!duelo)miolo+=botao('iniciar-papel','Iniciar e desenhar na tela','secundario');
         }else{
-          miolo+='<div class="controle-turno">';
-          if(jogo.tempo)miolo+='<div class="ampulheta"><span id="segundos" role="timer"></span><progress aria-label="Tempo restante" id="progresso" max="'+jogo.tempo+'"></progress></div>';
-          miolo+=`<button data-acao="virar" aria-controls="carta-turno" class="secundario">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="risco" d="M3 3L21 21"/></svg>
-            <span></span></button></div>`;
           if(r.deck==='desenho'&&!duelo)miolo+=botao('papel','Desenhar na tela','secundario');
           if(dicas)miolo+=r.usadas<6?botao('dica','Revelar dica '+(r.usadas+1)+' de 6','secundario'):'<button disabled class="secundario">Todas as dicas reveladas</button>';
           if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
@@ -248,7 +248,7 @@
       if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, no papel.</span></div></div>`+miolo;
     }
     painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
-    if(jogo.fase==='jogando')exibirFace();
+    if(aberta())exibirFace();
     if(contando()){intervalo=setInterval(tick,150);tick()}
   }
   function exibirFace(){
@@ -285,7 +285,7 @@
       {transform:'perspective(1050px) translateY(-10px) scale(1.03) rotate(1deg) rotateY(-90deg)',offset:.5},
       {transform:'perspective(1050px) translateY(-2px) scale(1.01) rotate(1deg) rotateY(5deg)',offset:.86},
       {transform:'perspective(1050px) translateY(0) scale(1) rotate(0deg) rotateY(0deg)'}
-    ],{duration:610,easing:'ease-in-out'});
+    ],{id:'entrada-carta',duration:610,easing:'ease-in-out'});
   }
   // Liberar o áudio no próprio gesto, inclusive ao retomar uma partida.
   let som;
@@ -546,7 +546,8 @@
       jogo.fase='jogando';
       atualizar();
       if(a==='iniciar-papel')desenhar();
-    }else if(a==='virar'&&jogo.fase==='jogando'){
+    }else if(a==='virar'&&aberta()){
+      $('#carta-turno').getAnimations?.().find(a=>a.id==='entrada-carta')?.cancel();
       turno().oculta=!turno().oculta;
       salvar();
       exibirFace();
