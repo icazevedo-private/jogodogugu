@@ -240,9 +240,7 @@
         }else{
           if(r.deck==='desenho')miolo+=botao('papel','Desenhar na tela','secundario');
           if(dicas)miolo+=r.usadas<6?botao('dica','Revelar dica '+(r.usadas+1)+' de 6','secundario'):'<button disabled class="secundario">Todas as dicas reveladas</button>';
-          if(duelo)miolo+='<p>Quem acertou primeiro?</p><div class="duelo">'+botao('0','Coral')+botao('1','Azul')+'</div>';
-          else miolo+=botao(String(jogo.vez),(dicas?times[jogo.vez]+' acertou':'Acertou')+(final?'':' · +'+Math.min(passos(r),fim-jogo.pos[jogo.vez])));
-          miolo+=botao('errou',duelo?'Ninguém acertou':dicas?'Encerrar sem acerto':'Não acertou','secundario');
+          miolo+='<div id="acertos">'+opcoesDeAcerto(r,duelo?'duelo':'normal')+'</div>';
         }
       }
       if(duelo)miolo=`<div class="disputa" role="status">${estrela}<div><b>Disputa de desenho</b><span>Um por equipe. Desenhem ao mesmo tempo, na tela ou no papel.</span></div></div>`+miolo;
@@ -250,6 +248,21 @@
     painel.innerHTML=`<div class="chamada">${chamada}</div>${titulo?'<h3>'+titulo+'</h3>':''}${miolo}`;
     if(aberta())exibirFace();
     if(contando()){intervalo=setInterval(tick,150);tick()}
+  }
+  function opcoesDeAcerto(r,modo){
+    const dicas=r.deck==='dicas';
+    const premio=i=>{
+      const casas=Math.min(passos(r),fim-jogo.pos[i]);
+      return casas?' · +'+casas:r.deck==='desenho'?' · Vitória':'';
+    };
+    if(modo!=='normal'){
+      const aviso=modo==='duelo'?'Quem acertou primeiro?':`A <b>${equipe(1-jogo.vez)}</b> também pode tentar!`;
+      const botoes=times.map((nome,i)=>botao(String(i),nome+premio(i))).join('');
+      return `<p role="status">${aviso}</p><div class="duelo">${botoes}</div>`+
+        botao('errou','Ninguém acertou','secundario');
+    }
+    return botao(String(jogo.vez),(dicas?times[jogo.vez]+' acertou':'Acertou')+premio(jogo.vez))+
+      botao('errou',dicas?'Encerrar sem acerto':'Não acertou','secundario');
   }
   function exibirFace(){
     const r=turno(), oculta=!!r.oculta;
@@ -408,6 +421,11 @@
     if(!falta){
       clearInterval(intervalo);
       contador.parentElement.classList.add('esgotado');
+      // A chance extra usa o mesmo dado. No desenho com asterisco ambos já jogam.
+      if(r.deck!=='dicas'&&r.dado){
+        const acertos=$('#acertos');
+        if(!acertos.querySelector('.duelo'))acertos.innerHTML=opcoesDeAcerto(r,'extra');
+      }
       if(!r.avisada){
         r.avisada=true;salvar();
         if(restante>-3000)apitar();
@@ -490,8 +508,19 @@
     const n=ganhou<0?0:jogo.pos[ganhou],destino=ganhou<0?0:Trilha.destino(n,passo);
     const vence=ganhou>=0&&n===fim&&r.deck==='desenho';
     if(destino>n&&!reduce.matches)prepararSom();
-    const texto=ganhou<0?'Nenhum peão avançou.':vence?equipe(ganhou)+' venceu!':equipe(ganhou)+' avançou '+(destino-n)+(destino-n===1?' casa.':' casas.');
-    const detalhe=ganhou<0?'Ninguém avança.':vence?'Este acerto vale a vitória.':`O peão avança ${destino-n} ${destino-n===1?'casa':'casas'}.`;
+    const avancou=destino-n;
+    const casas=avancou+(avancou===1?' casa.':' casas.');
+    let texto='Nenhum peão avançou.', detalhe='Ninguém avança.';
+    if(vence){
+      texto=equipe(ganhou)+' venceu!';
+      detalhe='Este acerto vale a vitória.';
+    }else if(ganhou>=0&&n===fim){
+      texto=equipe(ganhou)+' já está na última casa.';
+      detalhe='O peão já está na última casa. Falta acertar o desenho final.';
+    }else if(ganhou>=0){
+      texto=equipe(ganhou)+' avançou '+casas;
+      detalhe='O peão avança '+casas;
+    }
     confirmar(ganhou<0?'Sem acerto?':equipe(ganhou)+' acertou?',detalhe,'Confirmar',async()=>{
       pararAlarme();
       jogo.anterior={pos:[...jogo.pos],vez:jogo.vez,rodada:r,texto};
